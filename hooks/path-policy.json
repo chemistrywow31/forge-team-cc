@@ -1,0 +1,14 @@
+{
+  "conductor":       [".forge/state/**", ".worklog/**"],
+  "spec-analyst":    [".forge/**", ".worklog/**"],
+  "task-planner":    [".forge/changes/*/plan/**", ".worklog/**"],
+  "plan-checker":    [],
+  "implementer":     ["**", "!.forge/**", ".forge/state/HANDOFF.json", ".worklog/**"],
+  "test-engineer":   ["**/*_test.*", "**/*.test.*", "**/tests/**", "**/*.spec.js", "**/*.spec.ts", "**/*.spec.py", ".forge/changes/*/test-cases.md", ".worklog/**"],
+  "code-reviewer":   [],
+  "debugger":        ["**", "!.forge/**", ".forge/state/HANDOFF.json", ".worklog/**"],
+  "codebase-mapper": [".forge/knowledge/**", ".worklog/**"],
+  "ops-engineer":    ["infra/**", "deploy/**", ".github/**", ".gitlab-ci*", "Dockerfile*", ".forge/changes/*/runbook.md", ".worklog/**"],
+  "retro-analyst":   [".forge/knowledge/**", ".worklog/**"],
+  "default":         []
+}

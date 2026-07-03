@@ -1,0 +1,24 @@
+{
+  "change": "litmus-impl-plan",
+  "lane": "large",
+  "lane_reason": "Full implementation planning package for a 10-week MVP system (Litmus); multi-milestone, >1d",
+  "phase": "discover",
+  "source_spec": "/Users/wow/wrk/side_proj/t-team/litmus-system-spec.md",
+  "project_root": "litmus/",
+  "deliverables_root": ".forge/changes/litmus-impl-plan/",
+  "worklog": ".worklog/202607/litmus-impl-plan/phase-1-discover/",
+  "current_plan": null,
+  "current_task": null,
+  "completed_tasks": [],
+  "pending_gate": null,
+  "blockers": [],
+  "decisions_from_user": {
+    "db": "PostgreSQL 16 (spec §7 upheld; user's MongoDB preference withdrawn after evidence)",
+    "project_location": "litmus/ subdirectory of this repo (user override of conductor recommendation)",
+    "D-1": "internal-first, tenant key reserved (spec default)",
+    "D-2": "cloud single VM + Docker Compose (spec default)",
+    "D-4": "email deep-link as minimum notification channel (spec default)"
+  },
+  "next_action": "dispatch spec-analyst phase-1 discover consolidation, then phase-2 specify (spec-delta + design + uat) -> HUMAN GATE (spec)",
+  "notes": "Greenfield: no source code, codebase-mapper skipped. Git initialized 2026-07-04. path-policy hook agent-detection bug fixed (user-approved, T0); verification matrix 11/11 PASS."
+}

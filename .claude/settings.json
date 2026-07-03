@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(kubectl delete:*)",
+      "Bash(oc delete:*)",
+      "Read(.env*)",
+      "Read(**/*.pem)",
+      "WebFetch"
+    ],
+    "ask": [
+      "Bash(kubectl apply:*)",
+      "Bash(oc apply:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "hooks/block-danger.sh" }]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "hooks/commit-msg.sh" }]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "hooks/path-policy-check.sh" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "hooks/post-edit-quality.sh" }]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "hooks/test-gate.sh" }]
+      }
+    ]
+  }
+}
