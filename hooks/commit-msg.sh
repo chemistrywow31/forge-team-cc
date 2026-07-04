@@ -4,7 +4,7 @@ set -euo pipefail
 IN="$(cat)"; CMD="$(echo "$IN" | jq -r '.args.command // .tool_input.command // empty')"
 echo "$CMD" | grep -q 'git commit' || exit 0
 MSG="$(echo "$CMD" | sed -n 's/.*-m *["'\'']\([^"'\'']*\).*/\1/p')"
-echo "$MSG" | grep -Eq '^(feat|fix|test|refactor|chore|docs|infra)\([a-z0-9-]+\): .+ \(T[0-9]+[a-z]?\)$|^(chore|docs)\(' \
+echo "$MSG" | grep -Eq '^(feat|fix|test|refactor|chore|docs|infra)\([a-z0-9-]+\): .+ \((T[0-9]+[a-z]?|M[0-9]+-T[0-9]+r?)\)$|^(chore|docs)\(' \
   || { echo "BLOCKED: commit message must be {type}({scope}): {summary} ({task-id}) — got: $MSG"; exit 2; }
 AGENT="$(echo "$IN" | jq -r '.agent // empty')"
 if git diff --cached --name-only | grep -Eq '(_test\.|\.test\.|/tests/|\.spec\.(js|ts|py))'; then
