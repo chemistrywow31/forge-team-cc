@@ -2,13 +2,14 @@
   "change": "litmus-impl-plan",
   "lane": "large",
   "lane_reason": "Full implementation planning package for a 10-week MVP system (Litmus); multi-milestone, >1d",
-  "phase": "plan-complete",
+  "phase": "build",
   "source_spec": "/Users/wow/wrk/side_proj/t-team/litmus-system-spec.md",
   "project_root": "litmus/",
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": null,
+  "current_task": "M1-T01 (scaffold, implementer, test-first=false per plan)",
+  "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {"id": "T0", "desc": "fix path-policy hook agent detection", "commit": "b7bad62"},
     {"id": "T0a", "desc": "phase-1 discover triad", "commit": "5d97093"},
@@ -21,9 +22,11 @@
     {"id": "T0h", "desc": "plan-checker iter-1 fixes F1-F5", "commit": "3fe567c"}
   ],
   "gate_log": [
-    {"gate": "spec", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q1/Q2 defaults accepted"}
+    {"gate": "spec", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q1/Q2 defaults accepted"},
+    {"gate": "plan", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q3 axe e2e promotion + Q4 build-by-this-team ruled just prior"}
   ],
-  "pending_gate": {
+  "pending_gate": null,
+  "approved_gate_archive": {
     "type": "plan",
     "artifacts": [
       ".forge/changes/litmus-impl-plan/plan/roadmap.md",
