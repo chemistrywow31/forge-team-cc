@@ -128,3 +128,6 @@ cd litmus && uv run pytest tests/integration/test_audit_tab.py -q && uv run ruff
 
 # M5-T07
 cd litmus && uv run pytest tests/a11y/test_diff_verdict_a11y.py -q
+
+# M5-T08
+cd litmus && uv run pytest tests/a11y/test_live_prg_a11y.py -q

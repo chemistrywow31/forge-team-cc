@@ -1,0 +1,29 @@
+{#
+  prg_form.html — Jinja2 macro: approval-class PRG form (R25 §8.7 + BC3).
+
+  Context variables:
+    action:       str  — form POST action URL (e.g. "/inbox/17/approve")
+    submit_label: str  — button label text (e.g. "Approve")
+    version_token: str — prevents replay; submitted as hidden field
+    csrf_token:   str  — CSRF protection token
+
+  R25 §8.7 + BC3 requirements:
+    - Full-page POST→redirect→GET (PRG) — method="post", no hx-post/hx-swap on form.
+    - Anti-double-submit: submit button disabled on click via native form event.
+    - No enable condition depends on scroll position or dwell time.
+    - Focus lands on the new page's h1 naturally via full-page navigation.
+#}
+<form
+  class="prg-form"
+  method="post"
+  action="{{ action }}"
+>
+  <input type="hidden" name="version_token" value="{{ version_token }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <button
+    type="submit"
+    class="prg-form__submit"
+    onclick="this.disabled=true; this.form.submit();"
+  >{{ submit_label }}</button>
+</form>
