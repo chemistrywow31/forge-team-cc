@@ -45,6 +45,8 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-007 | R5 | Given the full API surface, When it is enumerated, Then no endpoint accepts more than one approval id per call (no batch-approve route exists) | `tests/integration/test_approvals_api.py::test_no_batch_approve_endpoint_exists` | integration | M2 | PLANNED |
 | TC-008 | R6 | Given a pending approval holding receipt r for fingerprint f, When the fingerprint changes to f-prime, Then r is voided, the pending approval is dismissed, and a fresh receipt is required | `tests/integration/test_receipts.py::test_fingerprint_change_voids_receipts_and_dismisses_approval` | integration | M2 | PLANNED |
 | TC-009 | R19 | Given two runs with different configuration fingerprints, When a direct score comparison is requested, Then the system refuses it with a component diff payload and a suggested action (rebuild baseline / open ChangeSet) | `tests/integration/test_baseline.py::test_cross_fingerprint_compare_refused_with_diff` | integration | M2 | PLANNED |
+| TC-R19-a | R19 | Given a baseline row is present in the ledger, When an UPDATE is attempted, Then the DB rejects it. Given a baseline row is present in the ledger, When a DELETE is attempted, Then the DB rejects it (append-only) | `tests/integration/test_baseline_append_only.py::test_baseline_update_rejected_by_db` + `::test_baseline_delete_rejected_by_db` | integration | M2 | RED — `Failed: DID NOT RAISE <class 'sqlalchemy.exc.DBAPIError'>` (no append-only guard; M2-T02r 2026-07-04) |
+| TC-R19-b | R19 | Given two runs with differing fingerprints (≥1 §3 component changed), When compare_fingerprints is called, Then a refusal payload {component_diff, suggested_action} is returned naming each changed component + a valid suggested_action of rebuild-baseline or open-ChangeSet (parametrised over 5 components) | `tests/integration/test_cross_fingerprint_refusal.py::test_cross_fingerprint_compare_refused_with_component_diff[model_id\|prompt\|rubric_version\|dataset_version\|judge_fingerprint]` | integration | M2 | RED — `ModuleNotFoundError: No module named 'litmus.api.routers.baseline'` (no refusal path; M2-T02r 2026-07-04) |
 
 ### M3 — Golden-set governance + Judge calibration + label form
 
@@ -166,7 +168,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R16 | M4 | TC-029, TC-030 | TC-055 (U16) |
 | R17 | M5 | TC-036         | TC-044 (U5) |
 | R18 | M4 | TC-031         | TC-043 (U4) |
-| R19 | M2 | TC-FP-1, TC-FP-2, TC-FP-3, TC-009 | TC-061 (U22) |
+| R19 | M2 | TC-FP-1, TC-FP-2, TC-FP-3, TC-009, TC-R19-a, TC-R19-b | TC-061 (U22) |
 | R20 | M5 | TC-037         | TC-042 (U3) |
 | R21 | M1 | TC-005         | TC-062 (U23) |
 | R22 | M4 | TC-032         | TC-063 (U24) |
@@ -175,9 +177,11 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 45 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 47 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
 TC-FP-1, TC-FP-2, TC-FP-3: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.runner' — M2-T01r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 69. Remaining statuses: PLANNED (not yet run in a live session).
+TC-R19-a: RED (written and confirmed failing — Failed: DID NOT RAISE DBAPIError on UPDATE and DELETE — no append-only guard; M2-T02r 2026-07-04).
+TC-R19-b: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.api.routers.baseline' — no refusal path; M2-T02r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 71. Remaining statuses: PLANNED (not yet run in a live session).
