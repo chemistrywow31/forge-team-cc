@@ -1,0 +1,35 @@
+# virtualenv — rebuilt inside the image via uv
+.venv/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Build artefacts
+*.egg-info/
+dist/
+build/
+
+# Test / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Test sources (not needed in the image)
+tests/
+
+# Docs
+*.md
+
+# Version control
+.git/
+.gitignore
+
+# Forge / project meta (not needed in image)
+.forge/
+.worklog/
+.claude/
+CLAUDE.md

@@ -14,3 +14,6 @@ cd litmus && uv run pytest tests/integration/test_api_smoke.py -q && uv run ruff
 
 # M1-T05
 cd litmus && uv run pytest tests/integration/test_cli_web_parity.py -q && uv run ruff check src/litmus/cli && uv run mypy src/litmus/cli
+
+# M1-T06
+cd litmus && uv run pytest tests/unit/test_compose_skeleton.py -q
