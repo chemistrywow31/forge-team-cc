@@ -93,6 +93,8 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-025 | R13 | Given a prompt diff is declared, When the ChangeSet opens, Then a full regression Run vs the current Baseline is dispatched and a paired-difference result is produced | `tests/integration/test_changeset_trigger.py::test_prompt_diff_opens_changeset_and_full_regression_with_paired_result` | integration | M4 | PLANNED |
 | TC-026 | R14 | Given two configs compared side-by-side, When results render, Then the comparison column is a paired Δ with CI and significance — no two bare adjacent CIs are present as the comparison | `tests/unit/stats/test_paired.py::test_comparison_renders_paired_delta_ci_not_bare_cis` | unit | M4 | PLANNED |
 | TC-027 | R14 | Given a slice with n=80 items, When it is analyzed, Then the system uses the bootstrap path rather than normal-approximation | `tests/unit/stats/test_bootstrap.py::test_small_slice_n80_uses_bootstrap_path` | unit | M4 | PLANNED |
+| TC-M4-14a | R14 | Given a fixed-seed paired sample (n=30, shift≈0.5), When paired_diff(a,b) is called, Then PairedResult carries delta>0, CI brackets delta, p_value<0.05, significant=True; Given two bare CI tuples, When compare() is called, Then OverlappingCIComparisonError is raised | `tests/unit/test_paired.py::test_paired_diff_returns_delta_ci_significance` + `::test_overlapping_ci_comparison_raises` | unit | M4 | RED — `ModuleNotFoundError: No module named 'litmus.stats'` (paired.py absent; M4-T01r 2026-07-04) |
+| TC-M4-14c | R14 | Given ScoreResult(mean, ci_lower, ci_upper, n), When attributes accessed, Then all four present and ci_lower < ci_upper; Given ScoreResult(mean=0.75) without CI bounds, When constructor called, Then TypeError/ValueError raised | `tests/unit/test_ci.py::test_score_result_exposes_ci` + `::test_score_result_bare_mean_raises` | unit | M4 | RED — `ModuleNotFoundError: No module named 'litmus.stats'` (ci.py absent; M4-T01r 2026-07-04) |
 | TC-028 | R15 | Given a provider silently upgrades a model, When the weekly canary executes, Then a fingerprint/behavior drift is flagged and a regression trigger is raised | `tests/integration/test_canary.py::test_canary_flags_silent_provider_upgrade_and_raises_trigger` | integration | M4 | PLANNED |
 | TC-029 | R16 | Given a small diff regression, When it starts, Then the smoke slice runs first and the full Run is dispatched only after smoke passes | `tests/integration/test_run_pipeline.py::test_smoke_slice_runs_before_full_regression` | integration | M4 | PLANNED |
 | TC-030 | R16 | Given any Run report, When it is viewed, Then a cost figure (cumulative cost) is present | `tests/integration/test_run_report.py::test_cost_figure_always_present_on_run_report` | integration | M4 | PLANNED |
@@ -181,7 +183,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R11 | M3 | TC-016, TC-017 | TC-052 (U13) |
 | R12 | M3 | TC-018         | TC-053 (U14) |
 | R13 | M4 | TC-025         | TC-054 (U15) |
-| R14 | M4 | TC-026, TC-027 | TC-050 (U11) |
+| R14 | M4 | TC-026, TC-027, TC-M4-14a, TC-M4-14c | TC-050 (U11) |
 | R15 | M4 | TC-028         | TC-056 (U17) |
 | R16 | M4 | TC-029, TC-030 | TC-055 (U16) |
 | R17 | M5 | TC-036         | TC-044 (U5) |
@@ -195,7 +197,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 72 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12/15/16/17/18 + TC-013 + TC-015 + TC-019 + TC-020 + TC-M3-13 + TC-M3-14).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 74 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12/15/16/17/18 + TC-013 + TC-015 + TC-019 + TC-020 + TC-M3-13 + TC-M3-14 + TC-M4-14a + TC-M4-14c).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -214,4 +216,5 @@ TC-010, TC-M3-13, TC-M3-14: RED (written and confirmed failing — ModuleNotFoun
 TC-013, TC-M3-15: GREEN — 5/5 passed (litmus.web.* exists; M3-T07 done; confirmed M3-T08r session 2026-07-04).
 TC-019, TC-M3-16: RED (written and confirmed failing — PATCH /label/{token} → 405; POST /label/{token}/submit → 404; GET /label/{token}/kappa → 404; M3-T08r 2026-07-04).
 TC-020, TC-M3-17, TC-M3-18: RED (written and confirmed failing — GET /label/{token}/disagreement absent → 404; 3 failed, 9 passed; M3-T09r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 95. Remaining statuses: PLANNED (not yet run in a live session).
+TC-M4-14a, TC-M4-14c: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.stats'; both test files fail at collection; M4-T01r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 97. Remaining statuses: PLANNED (not yet run in a live session).
