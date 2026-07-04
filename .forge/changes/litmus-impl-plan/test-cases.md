@@ -112,6 +112,8 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-028 | R15 | Given a provider silently upgrades a model, When the weekly canary executes, Then a fingerprint/behavior drift is flagged and a regression trigger is raised | `tests/integration/test_canary.py::test_canary_flags_silent_provider_upgrade_and_raises_trigger` | integration | M4 | PLANNED |
 | TC-029 | R16 | Given a small diff regression, When it starts, Then the smoke slice runs first and the full Run is dispatched only after smoke passes | `tests/integration/test_run_pipeline.py::test_smoke_slice_runs_before_full_regression` | integration | M4 | PLANNED |
 | TC-030 | R16 | Given any Run report, When it is viewed, Then a cost figure (cumulative cost) is present | `tests/integration/test_run_report.py::test_cost_figure_always_present_on_run_report` | integration | M4 | PLANNED |
+| TC-M4-16a | R16 | Given a small diff, When plan_regression is called, Then the first job is smoke_slice and the second is full gated on smoke pass; Given smoke_result='failed', When evaluate_plan runs, Then no full job is enqueued | `tests/integration/test_smoke_layering.py::test_small_diff_smoke_slice_dispatched_first` + `::test_full_regression_requires_smoke_pass` + `::test_smoke_fail_prevents_full_regression_being_enqueued` | integration | M4d | RED — `ModuleNotFoundError: No module named 'litmus.runner.scheduler'` (scheduler absent; M4-T07r 2026-07-04) |
+| TC-M4-16b | R16 | Given a completed Run, When GET /runs/{id}/progress is called, Then the response includes a non-negative cost_so_far field | `tests/integration/test_smoke_layering.py::test_progress_payload_includes_cost_so_far` | integration | M4d | RED — `ModuleNotFoundError: No module named 'litmus.runner.scheduler'` (scheduler absent; M4-T07r 2026-07-04) |
 | TC-031 | R18 | Given a model swap evaluated against a standard, When the cross-model report renders, Then one table contains quality, cost, and latency columns plus a paired-difference verdict | `tests/integration/test_cross_model.py::test_cross_model_report_contains_quality_cost_latency_and_paired_verdict` | integration | M4 | PLANNED |
 | TC-032 | R22 | Given a running Run displayed on a report page, When a user looks for an abort control, Then no abort control exists on the page and abort is available only via `litmus run abort <id>` | `tests/integration/test_run_report.py::test_no_abort_control_on_report_page` | integration | M4 | PLANNED |
 | TC-033 | R23 | Given a Run report is rendered, When its layout is inspected, Then per-non_negotiable-slice×dimension verdicts appear first and the aggregate row is collapsed at the end labeled "aggregate (navigation only, not the decision basis)" | `tests/unit/web/test_run_report_template.py::test_verdict_first_aggregate_collapsed_at_end` | unit | M4 | PLANNED |
@@ -199,7 +201,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R13 | M4 | TC-025, TC-M4-13a, TC-M4-13b, TC-M4-13c, TC-M4-13d, TC-M4-13e, TC-M4-13f | TC-054 (U15) |
 | R14 | M4 | TC-026, TC-027, TC-M4-14a, TC-M4-14b, TC-M4-14c, TC-M4-14d, TC-M4-14e | TC-050 (U11) |
 | R15 | M4 | TC-028         | TC-056 (U17) |
-| R16 | M4 | TC-029, TC-030 | TC-055 (U16) |
+| R16 | M4 | TC-029, TC-030, TC-M4-16a, TC-M4-16b | TC-055 (U16) |
 | R17 | M5 | TC-036         | TC-044 (U5) |
 | R18 | M4 | TC-031         | TC-043 (U4) |
 | R19 | M2 | TC-FP-1, TC-FP-2, TC-FP-3, TC-009, TC-R19-a, TC-R19-b | TC-061 (U22) |
@@ -238,4 +240,5 @@ TC-M4-03c: RED (written and confirmed failing — assert 404 == 422; POST /chang
 TC-M4-05a: RED (written and confirmed failing — assert 404 == 422 / assert 0 == 1; 6 functions; POST /changesets/{id}/approve not yet created; M4-T05r 2026-07-04).
 TC-M4-06: RED (written and confirmed failing — assert 404 == 422; POST /changesets/{id}/approve not yet created; M4-T05r 2026-07-04).
 TC-024, TC-M4-04b, TC-M4-04c: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.api.services.dual_sign'; 1 error at collection; 3 test functions; M4-T06r 2026-07-04). dual_sign.py absent.
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 117 (3 new RED functions across 2 new TCs + TC-024 converted PLANNED→RED). Remaining statuses: PLANNED (not yet run in a live session).
+TC-M4-16a, TC-M4-16b: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.runner.scheduler'; 1 error at collection; 4 test functions across 2 TCs; M4-T07r 2026-07-04). scheduler.py absent.
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 119 (4 new RED functions across 2 new TCs). Remaining statuses: PLANNED (not yet run in a live session).
