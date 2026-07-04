@@ -140,3 +140,6 @@ cd litmus && uv run pytest tests/e2e/test_acceptance_env_smoke.py -q && uv run r
 
 # M5-T11
 cd litmus && uv run pymarkdown scan docs/features/F1-five-piece-standard.md docs/features/F2-lifecycle-state-machine.md docs/features/F3-golden-set-governance.md docs/features/F4-judge-instrumentation.md
+
+# M5-T12
+cd litmus && uv run pymarkdown scan docs/features/F5-regression-gate.md docs/features/F6-historical-replay.md docs/features/F7-cross-model-measurement.md docs/features/F8-audit-chain.md
