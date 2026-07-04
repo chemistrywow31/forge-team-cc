@@ -16,6 +16,7 @@ dependencies = [
     "openai>=1.30",
     "pyyaml>=6.0",
     "testcontainers[postgres]>=4.7",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]
