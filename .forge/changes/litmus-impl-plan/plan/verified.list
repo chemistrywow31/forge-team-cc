@@ -116,3 +116,6 @@ cd litmus && uv run pytest tests/integration/test_audit_export.py tests/e2e/test
 
 # M5-T03
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_replay.py tests/unit/statemachine/test_standard_version_sm.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus
+
+# M5-T04
+cd litmus && uv run pytest tests/integration/test_replay_report_page.py -q && uv run ruff check src/litmus/api/services/report_render.py src/litmus/api/routers/replay.py
