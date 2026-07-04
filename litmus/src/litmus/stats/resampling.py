@@ -21,7 +21,7 @@ import random
 from dataclasses import dataclass
 
 
-def resample(items: list, k: int = 3) -> list[list]:
+def resample(items: list[float], k: int = 3) -> list[list[float]]:
     """Return k resampled (bootstrap) sets from items.
 
     Parameters
@@ -34,7 +34,7 @@ def resample(items: list, k: int = 3) -> list[list]:
 
     Returns
     -------
-    list[list]
+    list[list[float]]
         A list of exactly k resampled sets, each the same length as items.
 
     Raises
@@ -68,10 +68,7 @@ def slice_verdicts(results: dict[str, list[float]], threshold: float = 0.80) -> 
     dict[str, bool]
         One verdict (True = pass, False = fail) per slice name.
     """
-    return {
-        name: (sum(scores) / len(scores)) >= threshold
-        for name, scores in results.items()
-    }
+    return {name: (sum(scores) / len(scores)) >= threshold for name, scores in results.items()}
 
 
 @dataclass(frozen=True)
