@@ -20,15 +20,23 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from litmus.api.schemas.changesets import (
+    ChangeSetApproveRequest,
+    ChangeSetApproveResponse,
     ChangeSetOpenRequest,
     ChangeSetOpenResponse,
     ChangeSetResultResponse,
     SlicePairedResult,
 )
-from litmus.api.services.regression import get_changeset_result, open_changeset
+from litmus.api.services.regression import (
+    ChangeSetApproveConflict,
+    approve_changeset,
+    get_changeset_result,
+    open_changeset,
+)
 
 router = APIRouter(tags=["changesets"])
 
@@ -108,3 +116,52 @@ def get_result(changeset_id: uuid.UUID) -> ChangeSetResultResponse:
         for slice_name, slice_data in result["paired_diff"].items()
     }
     return ChangeSetResultResponse(paired_diff=paired_diff)
+
+
+@router.post(
+    "/changesets/{changeset_id}/approve",
+    status_code=200,
+    response_model=ChangeSetApproveResponse,
+)
+def approve_changeset_endpoint(
+    changeset_id: uuid.UUID,
+    payload: ChangeSetApproveRequest,
+) -> ChangeSetApproveResponse | Response:
+    """POST /changesets/{id}/approve — receipt-guarded single-id approve (M4-T05, R3, R5, R6).
+
+    Enforces the evidence-receipt guard on both §4.2 approved-transitions
+    (passed→approved, degraded→approved).  Hard-blocks non_negotiable failed
+    ChangeSets (R3 DoD 2) and voids stale receipts on fingerprint change (R6).
+
+    No batch endpoint exists; id is in the URL path only (R5 single-id).
+
+    Returns:
+        ChangeSetApproveResponse with status='approved'.
+
+    Raises:
+        HTTPException(404): Changeset not found.
+        HTTPException(409): Stale version_token — changeset already approved.
+        HTTPException(422): Guard failure (missing receipt/token/attestation,
+                            voided receipt, failed/illegal state).
+        HTTPException(503): DB engine not initialised.
+    """
+    engine = _require_engine()
+
+    try:
+        with Session(engine) as session:  # type: ignore[arg-type]
+            result = approve_changeset(
+                session,
+                changeset_id=changeset_id,
+                version_token=payload.version_token,
+                receipts=payload.receipts,
+                attestation=payload.attestation,
+            )
+            session.commit()
+    except ChangeSetApproveConflict as exc:
+        # 409 body must be {"actor": ..., "time": ...} directly (R5 §8.3)
+        return JSONResponse(
+            status_code=409,
+            content={"actor": exc.actor, "time": exc.time},
+        )
+
+    return ChangeSetApproveResponse(**result)

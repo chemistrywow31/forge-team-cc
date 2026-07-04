@@ -1,7 +1,8 @@
-"""ChangeSet request / response schemas (M4-T04, R13).
+"""ChangeSet request / response schemas (M4-T04, M4-T05, R13, R3, R5).
 
 §5.1 trigger matrix: diff_kind ∈ {prompt, model, rubric, dataset, judge}.
 §4.2 lifecycle: opened → regression_running (immediate on open).
+§4.2 approve: passed/degraded → approved (receipt guard + state guard).
 """
 
 from __future__ import annotations
@@ -45,3 +46,26 @@ class ChangeSetResultResponse(BaseModel):
     """GET /changesets/{id}/result response (R13 paired diff per slice)."""
 
     paired_diff: dict[str, SlicePairedResult]
+
+
+class ChangeSetApproveRequest(BaseModel):
+    """POST /changesets/{id}/approve request body (M4-T05, R5, R3, R6).
+
+    version_token: Caller-held version token for optimistic-lock conflict detection.
+    receipts:      All blocker-level evidence receipt hashes (required, non-empty).
+    attestation:   Human-authored attestation statement (required, non-blank).
+
+    Single-id only (URL path carries the changeset id); no batch field (R5).
+    """
+
+    version_token: str = Field(..., description="Version token for conflict detection (§8.6).")
+    receipts: list[str] = Field(..., description="Blocker-level receipt hashes (R5).")
+    attestation: str = Field(..., description="Human attestation statement (§8.6).")
+
+
+class ChangeSetApproveResponse(BaseModel):
+    """POST /changesets/{id}/approve success response (M4-T05)."""
+
+    status: str  # "approved"
+    changeset_id: str
+    state: str

@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M4-T05r (test-engineer)",
+  "current_task": "M4-T06r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -306,6 +306,13 @@
       "commit": "7a3c648",
       "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_trigger_regression.py -q && uv run ruff check src/litmus/api/services/regression.py src/litmus/api/routers/changesets.py",
       "verify_exit": 0
+    },
+    {
+      "id": "M4-T05",
+      "desc": "changeset approve receipt gate (R3 DoD2, R5 single-id, R6 fingerprint void)",
+      "commit": "TBD",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_approve_guard.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus",
+      "verify_exit": 0
     }
   ],
   "gate_log": [
@@ -351,7 +358,7 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "M4 band per m4a..m4f: T01 paired stats -> T02 slices/bootstrap -> T03 changeset SM -> T04 triggers -> T05 approve-gate integration -> T06 dual-sign -> T07 canary -> T08 smoke-tier -> T09 report -> T10 crossmodel -> T11 inbox -> T12 events/notify",
+  "next_action": "CONDUCTOR: dispatch test-engineer for M4-T06r (RED commit-then-reveal dual-sign).",
   "blockers": [
     {
       "task": "M3-T01 (RESOLVED \u2014 D-B4 + debugger H1 fix)",

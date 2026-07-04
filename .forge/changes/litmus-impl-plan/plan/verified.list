@@ -83,3 +83,6 @@ cd litmus && uv run pytest tests/unit/test_changeset_sm.py -q && uv run ruff che
 
 # M4-T04
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_trigger_regression.py -q && uv run ruff check src/litmus/api/services/regression.py src/litmus/api/routers/changesets.py
+
+# M4-T05
+cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_approve_guard.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus

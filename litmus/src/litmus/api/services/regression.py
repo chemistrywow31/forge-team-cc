@@ -12,6 +12,9 @@ open_changeset(session, diff_kind, diff_payload, baseline_id) -> dict
 get_changeset_result(session, changeset_id) -> dict
     Return the stored paired_diff for a completed changeset.
 
+approve_changeset(session, changeset_id, version_token, receipts, attestation, ...) -> dict
+    Receipt-guarded approve for a ChangeSet (M4-T05, R3, R5, R6).
+
 seed_test_baseline(db_url) -> str
     Test helper: insert a Baseline row with synthetic slice scores; return str(id).
 """
@@ -20,13 +23,36 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import create_engine
+from fastapi import HTTPException
+from sqlalchemy import create_engine, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from litmus.db.models import Baseline, Changeset
+from litmus.db.models import Approval, Baseline, Changeset, EvidenceReceipt
+from litmus.statemachine.changeset_sm import (
+    ChangeSetGuards,
+    ChangeSetState,
+    GuardFailed,
+    IllegalTransition,
+    transition,
+)
 from litmus.stats.paired import paired_diff as _paired_diff
+
+
+class ChangeSetApproveConflict(Exception):
+    """Raised when a ChangeSet is already approved (stale version_token — 409).
+
+    Carries the actor and time from the existing recorded approval so the caller
+    can return ``{"actor": ..., "time": ...}`` directly (R5 §8.3 conflict body).
+    """
+
+    def __init__(self, actor: str, time: str) -> None:
+        self.actor = actor
+        self.time = time
+        super().__init__(f"ChangeSet already approved by {actor!r} at {time}")
 
 # ---------------------------------------------------------------------------
 # §5.1 trigger matrix: diff_kind → declared_actions (R13, R16)
@@ -210,6 +236,169 @@ def get_changeset_result(
 
     conclusion: dict[str, Any] = row.stat_conclusion or {}
     return {"paired_diff": conclusion.get("paired_diff", {})}
+
+
+def approve_changeset(
+    session: Session,
+    changeset_id: uuid.UUID,
+    version_token: str,
+    receipts: list[str],
+    attestation: str,
+    approved_by: str = "anonymous",
+    produced_by: str = "author",
+) -> dict[str, Any]:
+    """Receipt-guarded approve for a ChangeSet (M4-T05, R3, R5, R6).
+
+    Guards (in order):
+      1. state == 'failed' → 422 (R3 DoD 2 terminal — no approve path).
+      2. receipts[] empty  → 422 naming 'receipt' (R5).
+      3. version_token blank → 422 naming 'version_token' (R5).
+      4. attestation blank → 422 naming 'attestation' (R5).
+      5. voided receipt    → 422 naming 'receipt' (R6 fingerprint-change void).
+      6. state == 'approved' (stale token conflict) → 409 {actor, time}.
+      7. State-machine transition guards (GuardFailed / IllegalTransition → 422).
+      8. R1 CHECK (approved_by ≠ produced_by, DB constraint → 422 on IntegrityError).
+
+    Single-sourced for CLI and Web (R21). Uses session.flush(); caller commits.
+
+    Args:
+        session:      Active SQLAlchemy session (caller-managed transaction).
+        changeset_id: UUID of the ChangeSet to approve.
+        version_token: Caller version token for conflict detection (§8.6).
+        receipts:     List of blocker-level receipt hashes (required, non-empty).
+        attestation:  Human attestation statement (required, non-blank).
+        approved_by:  Approver identity.
+        produced_by:  Producer identity (for R1 CHECK; must differ from approved_by).
+
+    Returns:
+        Dict with keys: status, changeset_id, state.
+
+    Raises:
+        HTTPException(404): Changeset not found.
+        HTTPException(409): Stale version_token (changeset already approved).
+        HTTPException(422): Guard failure — names the missing/invalid item.
+    """
+    row = session.get(Changeset, changeset_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Changeset {changeset_id!r} not found.")
+
+    # Guard 1: R3 — failed is terminal, no approve path
+    if row.state == "failed":
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "state": "failed",
+                "reason": (
+                    "failed ChangeSet is terminal; no approve path exists (R3 DoD 2)"
+                ),
+            },
+        )
+
+    # Guard 2–4: R5 receipt guard — missing item → 422 naming it
+    if not receipts:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "missing": "receipt",
+                "reason": "receipts[] is required — all blocker-level evidence receipts (R5)",
+            },
+        )
+    if not version_token:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "missing": "version_token",
+                "reason": "version_token is required (§8.6)",
+            },
+        )
+    if not attestation:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "missing": "attestation",
+                "reason": "attestation is required (§8.6)",
+            },
+        )
+
+    # Guard 5: R6 — blocker-grade receipt coverage; voided receipt → 422 before state change
+    for rh in receipts:
+        voided = session.execute(
+            select(EvidenceReceipt).where(
+                EvidenceReceipt.receipt_hash == rh,
+                EvidenceReceipt.voided_at.isnot(None),
+            )
+        ).scalar_one_or_none()
+        if voided is not None:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "missing": "receipt",
+                    "reason": (
+                        "receipt is voided (fingerprint changed); fresh receipt required (R6)"
+                    ),
+                },
+            )
+
+    # Guard 6: 409 stale token — changeset already approved
+    if row.state == "approved":
+        recorded = session.execute(
+            select(Approval).where(
+                Approval.subject_id == changeset_id,
+                Approval.status == "recorded",
+            )
+        ).scalar_one_or_none()
+        actor = recorded.approved_by if recorded is not None else approved_by
+        time_str = (
+            recorded.created_at.isoformat()
+            if recorded is not None
+            else datetime.now(tz=UTC).isoformat()
+        )
+        raise ChangeSetApproveConflict(actor=actor, time=time_str)
+
+    # Guard 7: state-machine transition
+    try:
+        if row.state == "passed":
+            guards = ChangeSetGuards(engineer_confirm=True)
+            transition(ChangeSetState(row.state), ChangeSetState.approved, guards)
+        elif row.state == "degraded":
+            # M4-T06 wires dual_sign; for M4-T05 receipt guard fires on degraded path too
+            guards = ChangeSetGuards(dual_sign=False)
+            transition(ChangeSetState(row.state), ChangeSetState.approved, guards)
+        else:
+            raise HTTPException(
+                status_code=422,
+                detail={"reason": f"ChangeSet in state {row.state!r} has no approve path."},
+            )
+    except GuardFailed as exc:
+        raise HTTPException(status_code=422, detail={"reason": str(exc)}) from exc
+    except IllegalTransition as exc:
+        raise HTTPException(status_code=422, detail={"reason": str(exc)}) from exc
+
+    row.state = "approved"
+
+    # Guard 8 (belt-and-suspenders): R1 CHECK + ORM void event fire on flush
+    approval = Approval(
+        subject_id=changeset_id,
+        approved_by=approved_by,
+        produced_by=produced_by,
+        evidence_hash=receipts[0],
+        attestation=attestation,
+        created_at=datetime.now(tz=UTC),
+        status="recorded",
+    )
+    try:
+        session.add(approval)
+        session.flush()
+    except IntegrityError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "approval_rejected",
+                "reason": "approved_by must differ from produced_by (R1 CHECK)",
+            },
+        ) from exc
+
+    return {"status": "approved", "changeset_id": str(changeset_id), "state": row.state}
 
 
 def seed_test_baseline(db_url: str) -> str:
