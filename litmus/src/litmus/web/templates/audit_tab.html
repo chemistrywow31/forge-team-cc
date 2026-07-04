@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit Tab</title>
+</head>
+<body>
+  <main class="litmus-audit-tab">
+    <h1>Audit</h1>
+
+    <!-- Export deep-link — §8.3(5) / R20 DoD 5 standalone verifiable chain bundle -->
+    <p class="audit-export-link">
+      <a href="/audit/export">Download audit export (standalone-verifiable chain bundle)</a>
+    </p>
+
+    <!-- Weekly trends: override-rate + zero-contact-approval (§8.3(5)) -->
+    <section data-section="weekly-trends" aria-labelledby="weekly-trends-heading">
+      <h2 id="weekly-trends-heading">Weekly Trends</h2>
+      <dl class="trend-metrics">
+        <div class="trend-item">
+          <dt>Override-Rate (weekly trend)</dt>
+          <dd class="override-rate">{{ "%.1f" | format(override_rate * 100) }}%</dd>
+        </div>
+        <div class="trend-item">
+          <dt>Zero-Contact-Approval Rate (zero-touch weekly trend)</dt>
+          <dd class="zero-touch-rate">{{ "%.1f" | format(zero_touch_approval_rate * 100) }}%</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Sampling-audit entries — §8.3(5) system-sampled approvals -->
+    <section data-section="sampling-audit" aria-labelledby="sampling-audit-heading">
+      <h2 id="sampling-audit-heading">Sampling-Audit Entries</h2>
+      {% if sampling_entries %}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Approval</th>
+            <th scope="col">Reviewer</th>
+            <th scope="col">Conclusion</th>
+            <th scope="col">Note</th>
+            <th scope="col">Receipt</th>
+            <th scope="col">Contact Record</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in sampling_entries %}
+          {% set p = entry.payload %}
+          <tr data-sampling-entry="{{ p.approval_id }}">
+            <td>
+              <a href="/inbox/{{ p.approval_id }}">{{ p.approval_id }}</a>
+            </td>
+            <td>{{ p.reviewer }}</td>
+            <td>{{ p.conclusion }}</td>
+            <td>{{ p.note }}</td>
+            <td>{{ p.receipt if p.receipt else "&mdash;" }}</td>
+            <td>{{ p.contact_record if p.contact_record else "&mdash;" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No sampling-audit entries in the current chain.</p>
+      {% endif %}
+    </section>
+
+  </main>
+</body>
+</html>
