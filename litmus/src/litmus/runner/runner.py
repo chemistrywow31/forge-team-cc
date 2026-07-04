@@ -70,16 +70,12 @@ def execute_run(
     total_cost = Decimal("0")
 
     for item in items:
-        item_id: uuid.UUID | None = item.get("id")  # type: ignore[assignment]
+        item_id: uuid.UUID | None = item.get("id")
         prompt: str = str(item.get("prompt", ""))
 
         try:
             result = adapter.complete(prompt=prompt, params=params)
-            cost = (
-                result.cost
-                if isinstance(result.cost, Decimal)
-                else Decimal(str(result.cost))
-            )
+            cost = result.cost if isinstance(result.cost, Decimal) else Decimal(str(result.cost))
             rr = RunResult(
                 id=uuid.uuid4(),
                 run_id=run_id,
