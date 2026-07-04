@@ -4,17 +4,17 @@ Depends on: M4 exit (event stream — M5 registers `replay ready`; audit records
 Milestone-owned R (roadmap §4): R17, R20, R25 | Milestone-owned DoD (roadmap §5): DoD 4, DoD 5, DoD 6, DoD 7
 Milestone task-ID range: M5-T01…M5-T39 (roadmap §3). This file consumes M5-T01…M5-T02 (+ RED suffixes).
 
-## M5 decomposition map (this file = first of the milestone's plan-NN set — see CONCERNS)
-This 50%-budget file authors the audit-chain core only. The remaining M5 scope exceeds one budget
-file (forge-plan-tasks 2–3-task rule + EC-5 + progress-management §5 "overflow → new plan file") and
-must be authored as M5 plan-02…plan-06 under the same ID range:
-- plan-02  M5-T03…M5-T04  replay/backtest.py — 30-day flip report + publish-gating (R17, DoD 4, U5)
-- plan-03  M5-T05…M5-T07  web/ standard-overview page (guard-checks list §8.4) + audit tab (sampling-audit / zero-touch-approval-rate §8.4/§10) + replay-report page (direction-split first screen §8.4)
-- plan-04  M5-T08…M5-T12  a11y acceptance components: diff `<ins>/<del>`+prefix+icon (§8.7), triple-encoded verdicts (text+icon+color, ▼), `aria-live=polite` async announce, full-page PRG on approval-class actions, no scroll/dwell gating — each with a pa11y/axe machine oracle (R25)
-- plan-05  M5-T13…M5-T16  acceptance drill: keyboard-only approval walkthrough (DoD 6, U6, human script + axe keyboard-trap oracle); screen-reader four-page+label-form walkthrough (DoD 7, U7, human script); receipt-ritualization check (§10); deployment-precondition finalization (BC6 email-deep-link env + `scripts/acceptance-env.sh` full-stack bootstrap smoke — see CONCERNS on roadmap §6)
-- plan-06  M5-T17…M5-T20  feature docs completion: F1–F8 capability docs + CLI ref (§8.2) + UX API contract doc (§8.6) + a11y contract doc (§8.7), each with a docs link-check/lint verify
+## M5 decomposition map (this file = plan-01 of the milestone's plan-NN set)
+This 50%-budget file authors the audit-chain core only. The remaining M5 scope is authored across the
+sibling plan files below (forge-plan-tasks 2–3-task rule + EC-5 + progress-management §5 "overflow → new
+plan file"). Ranges are the AUTHORED task ranges of each sibling file (contiguous M5-T03…M5-T13):
+- **m5b-replay.md**       M5-T03…M5-T04  `replay/backtest.py` N-day flip report + publish-gating + replay report page (R17, DoD 4, U5)
+- **m5c-overview-audit.md** M5-T05…M5-T06  standard-overview guard-checks page (§8.4) + audit tab (sampling-audit / zero-touch-approval-rate §8.4/§10) (R20 audit-tab)
+- **m5d-a11y.md**         M5-T07…M5-T08  a11y acceptance components: diff `<ins>/<del>`+prefix+icon, triple-encoded verdicts, `aria-live=polite`, full-page PRG, no scroll/dwell gating — each with an axe machine oracle (R25 impl)
+- **m5e-acceptance.md**   M5-T09…M5-T10  acceptance drills: keyboard-only approval (DoD 6, U6) + screen-reader four-page walkthrough (DoD 7, U7) + receipt-ritualization check (§10) + BC6 email precondition + `scripts/acceptance-env.sh` smoke
+- **m5f-docs.md**         M5-T11…M5-T13  feature docs: F1–F8 capability docs + CLI ref (§8.2) + UX API contract (§8.6) + a11y contract (§8.7), each with a docs lint/link-check verify
 R/DoD coverage in THIS file: R20 → M5-T01, M5-T02; DoD 5 → M5-T02 (U3). R17/R25 + DoD 4/6/7 are homed
-in plan-02…plan-05 above (per progress-management §3 the milestone's owned-R coverage completes across
+in the sibling files above (per progress-management §3 the milestone's owned-R coverage completes across
 its full plan-NN set, not within one file).
 
 ## Task order (topological; wave=1)
@@ -26,7 +26,7 @@ its full plan-NN set, not within one file).
   <context>R20; design.md §"Data model" audit_record + §"CLI"; source spec §5.4/§1.2 F8; register TC-R20-1 (seven-element record shape), TC-R20-2 (this_hash = SHA256(prev_hash || canonical(payload)) links seq n→n+1), TC-R20-3 (mutating any element of record k breaks verification at exactly seq k) in test-cases.md.</context>
   <steps>1. Create test-cases.md rows TC-R20-1..3 (Status RED). 2. Write test_hashchain.py asserting a built record has exactly the seven §5.4 elements (seq, prev_hash, this_hash, payload, separation_of_duties, sampling_audit, action-envelope). 3. Assert genesis record prev_hash is the fixed zero-seed and this_hash recomputes deterministically. 4. Assert appending N records yields a chain where each this_hash feeds the next prev_hash. 5. Assert a verify() over a hand-tampered record returns failure naming the tampered seq. 6. Confirm the suite FAILS (import/attr error) for the right reason; paste failure tail in the commit.</steps>
   <verify>cd litmus && uv run pytest tests/unit/test_hashchain.py -q</verify>
-  <done>TC-R20-1..3 registered RED and failing for the right reason; append verify to plan/verified.list; commit `test(audit): RED seven-element hash-chain + tamper detection (M5-T01r)`</done>
+  <done>TC-R20-1..3 registered RED and failing for the right reason; do NOT append (RED verifies never enter verified.list); commit `test(audit): RED seven-element hash-chain + tamper detection (M5-T01r)`</done>
 </task>
 
 <task id="M5-T01" status="pending" files="src/litmus/audit/hashchain.py NEW" test-first="true" budget="~5k">
@@ -42,7 +42,7 @@ its full plan-NN set, not within one file).
   <context>R20, DoD 5; design.md §"CLI" (`litmus audit export --range`) + §"API surface"; source spec §8.2/§5.4; UAT U3; register TC-R20-4 (export bundle + standalone verifier passes clean) and TC-R20-5 (altering one exported record → verifier fails at that link) in test-cases.md.</context>
   <steps>1. Register TC-R20-4..5 (Status RED). 2. Seed an ephemeral DB fixture (create-db + rollback/teardown inside the test — idempotent) with a short audit chain via M5-T01 append. 3. Invoke the export path (CLI/API) to produce a self-contained bundle; run the standalone verifier on it and assert clean PASS. 4. Byte-mutate one record's payload in the exported bundle and re-run the standalone verifier; assert it FAILS naming the exact seq. 5. Assert the verifier needs no live DB/service (reads only the bundle). 6. Confirm the suite FAILS for the right reason (export/verifier absent); paste failure tail in the commit.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_audit_export.py -q</verify>
-  <done>TC-R20-4..5 registered RED and failing for the right reason; append verify to plan/verified.list; commit `test(audit): RED standalone-verifiable export + tamper-at-link (M5-T02r)`</done>
+  <done>TC-R20-4..5 registered RED and failing for the right reason; do NOT append (RED verifies never enter verified.list); commit `test(audit): RED standalone-verifiable export + tamper-at-link (M5-T02r)`</done>
 </task>
 
 <task id="M5-T02" status="pending" files="src/litmus/audit/export.py NEW, src/litmus/api/routers/audit.py NEW, src/litmus/cli/main.py, tests/e2e/test_audit_verifier_cli.py NEW" test-first="true" budget="~5.5k">

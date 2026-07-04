@@ -18,9 +18,12 @@ Wave is ALWAYS 1 (local serving): tasks build sequentially even where scope is l
   `scripts/dev-bootstrap.sh`, `Dockerfile`, `docker-compose.yml`, `Makefile` dev targets ship here
   as runnable skeletons + task specs (finals land in the milestone completing their subject).
 - **Entry**: spec + plan gates approved; `litmus/` dir does not yet exist.
-- **Exit**: alembic migration creates all §-DDL tables incl. `CHECK(approved_by <> produced_by)`;
-  StandardVersion state machine rejects illegal transitions (R2 oracle) and same-person approval is
-  DB-rejected (R1 oracle); `litmus --help` lists §8.2 verbs; `docker compose up` brings api+worker+pg.
+- **Exit**: alembic baseline migration creates the **M1-owned** §-DDL tables incl.
+  `CHECK(approved_by <> produced_by)` (F1 DDL single-creator: `golden_set`/`golden_item`→M3-T01,
+  `judge_calibration`→M3-T02, `annotation`/`batch`/`assignment`→M3-T04/T05, `event`→M4-T12 are NOT
+  created by the M1 baseline — see m1-foundations.md ownership map); StandardVersion state machine
+  rejects illegal transitions (R2 oracle) and same-person approval is DB-rejected (R1 oracle);
+  `litmus --help` lists §8.2 verbs; `docker compose up` brings api+worker+pg.
 - **Interface handed to M2**: SQLAlchemy models + migration head, the state-machine guard API, the
   `api/schemas/` request/response contracts, and the CLI→API call convention (single-payload, R21).
 - **Requirements owned**: R1, R2, R21.

@@ -20,16 +20,16 @@ Non-negotiables:
 - Dual-sign is commit-then-reveal: the second signer's independent reason is persisted BEFORE the first
   signer's reason is unlocked; both + the override enter the audit chain and the sampling-audit list.
 
-<task id="M4-T05r" status="pending" files="litmus/tests/integration/test_changeset_approve_guard.py NEW"
+<task id="M4-T05r" status="pending" files="tests/integration/test_changeset_approve_guard.py NEW"
       test-first="true" budget="~3k">
   <objective>RED: assert the ChangeSet approve endpoint enforces receipt guard (422 naming), single-id (no batch), no-approve on non_negotiable failed, and stale-receipt void on fingerprint change.</objective>
   <context>R3, R5-guard reuse, R6; spec §4.2 approve guard + §8.3; design.md §"API surface" POST /approvals 422/409; test-cases TC-M4-03c, TC-M4-05a, TC-M4-06. Author: test-engineer. Ephemeral/rolled-back DB fixture.</context>
   <steps>1. Register TC-M4-03c/05a/06 RED. 2. Approve call missing a receipt → 422 naming it; conflicting actor+time → 409. 3. Enumerate routes → assert no endpoint accepts >1 changeset id (no batch). 4. `failed` ChangeSet → approve attempt has no valid transition/control (rejected). 5. Change fingerprint → prior receipt void + pending approval dismissed. 6. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_changeset_approve_guard.py -q</verify>
-  <done>Fails for the right reason; TC rows RED; commit `test(api): RED changeset approve receipt guard (M4-T05r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason; TC rows RED; commit `test(api): RED changeset approve receipt guard (M4-T05r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T05" status="pending" files="litmus/src/litmus/api/routers/changesets.py, litmus/src/litmus/api/services/regression.py, litmus/src/litmus/api/schemas/changesets.py, litmus/tests/integration/test_changeset_approve_guard.py"
+<task id="M4-T05" status="pending" files="src/litmus/api/routers/changesets.py, src/litmus/api/services/regression.py, src/litmus/api/schemas/changesets.py, tests/integration/test_changeset_approve_guard.py"
       test-first="true" budget="~6k">
   <objective>Implement the single-id receipt-guarded ChangeSet approve endpoint that hard-blocks non_negotiable failures and voids stale receipts on fingerprint change.</objective>
   <context>R3 (DoD 2), R6; spec §4.2/§8.3; design.md §"API surface"; test-cases TC-M4-03c/05a/06. Reuses M2 receipt-issuance + fingerprint-void machinery.</context>
@@ -38,16 +38,16 @@ Non-negotiables:
   <done>R3 DoD 2 + R6 scenarios pass; TC-M4-03c/05a/06 GREEN; append verify to plan/verified.list; commit `feat(api): receipt-guarded single-id changeset approve, no-override (M4-T05)`.</done>
 </task>
 
-<task id="M4-T06r" status="pending" files="litmus/tests/integration/test_dual_sign_override.py NEW"
+<task id="M4-T06r" status="pending" files="tests/integration/test_dual_sign_override.py NEW"
       test-first="true" budget="~3k">
   <objective>RED: assert general-degrade override needs Owner+Reviewer commit-then-reveal — single signer blocked, 2nd reason captured before 1st revealed, override enters audit + sampling.</objective>
   <context>R4; spec §4.2 + §8.3 (commit-then-reveal); test-cases TC-M4-04b, TC-M4-04c. Author: test-engineer. Ephemeral DB fixture.</context>
   <steps>1. Register TC-M4-04b/04c RED. 2. `degraded` ChangeSet: with only signer 1, assert cannot reach `approved`. 3. Signer 2 submits independent reason; assert signer 1's reason stays locked until signer 2's is persisted, then unlocks (revealed order recorded). 4. Assert override + both reasons appended to audit chain + sampling-audit list. 5. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_dual_sign_override.py -q</verify>
-  <done>Fails for the right reason; TC rows RED; commit `test(api): RED commit-then-reveal dual-sign (M4-T06r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason; TC rows RED; commit `test(api): RED commit-then-reveal dual-sign (M4-T06r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T06" status="pending" files="litmus/src/litmus/api/services/dual_sign.py NEW, litmus/src/litmus/api/routers/changesets.py, litmus/tests/integration/test_dual_sign_override.py"
+<task id="M4-T06" status="pending" files="src/litmus/api/services/dual_sign.py NEW, src/litmus/api/routers/changesets.py, tests/integration/test_dual_sign_override.py"
       test-first="true" budget="~6k">
   <objective>Implement commit-then-reveal dual-sign override for the degraded branch with full trace into the audit chain and sampling-audit list.</objective>
   <context>R4; spec §4.2/§8.3; design.md §"Data model" approval + audit_record; test-cases TC-M4-04b/04c. Wires the M4b SM `dual_sign` predicate.</context>

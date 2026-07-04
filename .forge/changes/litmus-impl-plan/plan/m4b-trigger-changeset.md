@@ -19,16 +19,16 @@ Structural non-negotiables:
 - `degraded → approved` exists but is gated by a `dual_sign` predicate hook (implemented in M4c); the SM
   test asserts the edge requires that predicate and is unreachable without it.
 
-<task id="M4-T03r" status="pending" files="litmus/tests/unit/test_changeset_sm.py NEW"
+<task id="M4-T03r" status="pending" files="tests/unit/test_changeset_sm.py NEW"
       test-first="true" budget="~2k">
   <objective>RED: assert the ChangeSet SM legal graph — non_negotiable failure is terminal with no approve edge, degraded→approved is dual-sign-gated only.</objective>
   <context>R3, R4; design.md §"statemachine/" changeset_sm.py, spec §4.2 graph; test-cases TC-M4-03a, TC-M4-03b, TC-M4-04a. Author: test-engineer.</context>
   <steps>1. Register TC-M4-03a/03b/04a RED. 2. Enumerate the SM transition table; assert `("failed","approved")` absent and `failed` has no outgoing edges (terminal). 3. Assert a non_negotiable-degrade regression outcome maps to `failed` (never `degraded`). 4. Assert `("degraded","approved")` requires a `dual_sign` guard predicate (edge rejected when predicate absent/false). 5. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/unit/test_changeset_sm.py -q</verify>
-  <done>Fails for the right reason (module/edges missing); TC rows RED; commit `test(statemachine): RED changeset no-override + dual-sign gate (M4-T03r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason (module/edges missing); TC rows RED; commit `test(statemachine): RED changeset no-override + dual-sign gate (M4-T03r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T03" status="pending" files="litmus/src/litmus/statemachine/changeset_sm.py NEW, litmus/tests/unit/test_changeset_sm.py"
+<task id="M4-T03" status="pending" files="src/litmus/statemachine/changeset_sm.py NEW, tests/unit/test_changeset_sm.py"
       test-first="true" budget="~5k">
   <objective>Implement the ChangeSet state machine per spec §4.2 with failed as a no-override terminal and a dual-sign-gated degraded→approved edge.</objective>
   <context>R3, R4; spec §4.2 (opened→regression_running→passed|failed|degraded; degraded→approved dual-sign; failed terminal); design.md §"statemachine/"; test-cases TC-M4-03a/03b/04a.</context>
@@ -37,16 +37,16 @@ Structural non-negotiables:
   <done>R3/R4 structural scenarios pass; TC-M4-03a/03b/04a GREEN; append verify to plan/verified.list; commit `feat(statemachine): changeset gate SM, no-override terminal (M4-T03)`.</done>
 </task>
 
-<task id="M4-T04r" status="pending" files="litmus/tests/integration/test_trigger_regression.py NEW"
+<task id="M4-T04r" status="pending" files="tests/integration/test_trigger_regression.py NEW"
       test-first="true" budget="~3k">
   <objective>RED: assert a declared prompt diff opens a ChangeSet and dispatches a full regression vs the current Baseline yielding a paired per-slice result.</objective>
   <context>R13; spec §5.1 trigger matrix + §5.2; design.md §"API surface"; test-cases TC-M4-13a, TC-M4-13b. Author: test-engineer. Uses ephemeral/rolled-back DB fixture (idempotent).</context>
   <steps>1. Register TC-M4-13a/13b RED. 2. Fixture seeds a baselined fingerprint + frozen Baseline. 3. `POST /changesets` with a prompt diff asserts a ChangeSet opens in `regression_running` and a regression Run vs current Baseline is enqueued. 4. Assert the produced result carries paired Δ + CI per slice (from M4a). 5. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_trigger_regression.py -q</verify>
-  <done>Fails for the right reason; TC rows RED; commit `test(regression): RED trigger→ChangeSet→paired regression (M4-T04r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason; TC rows RED; commit `test(regression): RED trigger→ChangeSet→paired regression (M4-T04r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T04" status="pending" files="litmus/src/litmus/api/services/regression.py NEW, litmus/src/litmus/api/routers/changesets.py NEW, litmus/src/litmus/api/schemas/changesets.py NEW, litmus/tests/integration/test_trigger_regression.py"
+<task id="M4-T04" status="pending" files="src/litmus/api/services/regression.py NEW, src/litmus/api/routers/changesets.py NEW, src/litmus/api/schemas/changesets.py NEW, tests/integration/test_trigger_regression.py"
       test-first="true" budget="~6k">
   <objective>Implement the trigger matrix + regression dispatch: any tracked change opens a ChangeSet, dispatches full regression vs the current Baseline, and computes a paired per-slice result.</objective>
   <context>R13; spec §5.1 (prompt/model/rubric/judge/dataset triggers), §5.2; design.md §"API surface" + §"Data model" changeset/baseline; test-cases TC-M4-13a/13b. Consumes M4a stats + M2 runner+baseline.</context>

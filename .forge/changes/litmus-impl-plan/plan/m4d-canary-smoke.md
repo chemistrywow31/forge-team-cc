@@ -15,16 +15,16 @@ Non-negotiables: for a small diff the smoke slice runs FIRST and full regression
 pass; cumulative cost is surfaced on every Run/report payload (design GET /runs/{id}/progress cost_so_far).
 Canary is a deterministic scheduled check (fixed fixture provider response) — no live provider calls in tests.
 
-<task id="M4-T07r" status="pending" files="litmus/tests/integration/test_smoke_layering.py NEW"
+<task id="M4-T07r" status="pending" files="tests/integration/test_smoke_layering.py NEW"
       test-first="true" budget="~2k">
   <objective>RED: assert a small diff runs the smoke slice first and only proceeds to full regression on smoke pass, and that cost_so_far is surfaced.</objective>
   <context>R16; spec §10 layered triggering + §5.2, §8.4; design.md §"API surface" progress payload; test-cases TC-M4-16a, TC-M4-16b. Author: test-engineer. Ephemeral DB fixture, stubbed runner.</context>
   <steps>1. Register TC-M4-16a/16b RED. 2. Small diff ChangeSet: assert smoke slice dispatched before full; full not enqueued until smoke passes. 3. Assert smoke fail → full never runs. 4. Assert progress/report payload includes cost_so_far. 5. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_smoke_layering.py -q</verify>
-  <done>Fails for the right reason; TC rows RED; commit `test(runner): RED smoke-before-full + cost surface (M4-T07r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason; TC rows RED; commit `test(runner): RED smoke-before-full + cost surface (M4-T07r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T07" status="pending" files="litmus/src/litmus/runner/scheduler.py NEW, litmus/src/litmus/api/services/regression.py, litmus/tests/integration/test_smoke_layering.py"
+<task id="M4-T07" status="pending" files="src/litmus/runner/scheduler.py NEW, src/litmus/api/services/regression.py, tests/integration/test_smoke_layering.py"
       test-first="true" budget="~5k">
   <objective>Implement layered triggering: smoke slice first for small diffs, full regression only on smoke pass, with cumulative cost surfaced.</objective>
   <context>R16; spec §10 + §5.2 + §8.4; design.md §"API surface"; test-cases TC-M4-16a/16b.</context>
@@ -33,16 +33,16 @@ Canary is a deterministic scheduled check (fixed fixture provider response) — 
   <done>R16 scenarios pass; TC-M4-16a/16b GREEN; append verify to plan/verified.list; commit `feat(runner): layered smoke-before-full + cost surfacing (M4-T07)`.</done>
 </task>
 
-<task id="M4-T08r" status="pending" files="litmus/tests/integration/test_canary.py NEW"
+<task id="M4-T08r" status="pending" files="tests/integration/test_canary.py NEW"
       test-first="true" budget="~2k">
   <objective>RED: assert the weekly canary flags a fingerprint/behavior drift and raises a model-change regression trigger.</objective>
   <context>R15; spec §5.1 canary row + §10 judge drift; test-cases TC-M4-15. Author: test-engineer. Fixed fixture provider response (deterministic), ephemeral DB.</context>
   <steps>1. Register TC-M4-15 RED. 2. Seed a baselined fingerprint; canary run against a fixture whose behavior differs. 3. Assert drift flagged and a model-change ChangeSet trigger raised (reuses open_changeset). 4. Assert no drift → no trigger. 5. Run; paste failure tail.</steps>
   <verify>cd litmus && uv run pytest tests/integration/test_canary.py -q</verify>
-  <done>Fails for the right reason; TC row RED; commit `test(regression): RED weekly canary drift trigger (M4-T08r)`; append verify to plan/verified.list.</done>
+  <done>Fails for the right reason; TC row RED; commit `test(regression): RED weekly canary drift trigger (M4-T08r)`; do NOT append (RED verifies never enter verified.list).</done>
 </task>
 
-<task id="M4-T08" status="pending" files="litmus/src/litmus/api/services/canary.py NEW, litmus/src/litmus/workers/canary_worker.py NEW, litmus/tests/integration/test_canary.py"
+<task id="M4-T08" status="pending" files="src/litmus/api/services/canary.py NEW, src/litmus/workers/canary_worker.py NEW, tests/integration/test_canary.py"
       test-first="true" budget="~5k">
   <objective>Implement the weekly canary that detects silent provider upgrades (fingerprint/behavior drift) and raises a regression trigger.</objective>
   <context>R15; spec §5.1 + §10; design.md §"Risks" judge drift + §"Affected components" WK; test-cases TC-M4-15.</context>

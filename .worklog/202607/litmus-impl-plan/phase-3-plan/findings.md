@@ -70,3 +70,19 @@ use litmus/src/... — plan-checker must force one convention. plan-01 (m5-repor
 verified.list wording contradicts convention — reconcile. New build deps: axe-playwright-python,
 pymarkdown. a11y: axe machine oracle + human drills (answers P3.6's R25 question in practice —
 recommend promoting TC-038/039 to e2e at the plan gate).
+
+## plan-checker iteration 1 (a02b3a30, fresh dispatch) — VERDICT: REJECT
+
+Dimensions: 1 FAIL, 2 PASS, 3 FAIL, 4 PASS, 5 PASS, 6 PASS, 7 FAIL, 8 FAIL (evidence lines in
+the verdict, key loci: m1-foundations M1-T02/T02r; m3-goldenset-judge + m4f dup CREATE; m4a–f +
+plan-01 RED-append; m1-scripts M1-T06 docker verify).
+Five required fixes: (1) single-creator DDL ownership per table; (2) strip RED-append from all
+M4 REDs + plan-01 M5-T01r/T02r; (3) normalize files= root to src/litmus/... in ALL M1/M2/M4
+tasks; (4) M1-T06 verify → docker-free YAML structural check; (5) refresh plan-01's stale M5
+decomposition map to authored ranges.
+Seam rulings: path canonical = src/litmus/ (a); RED-append defect wider than flagged (b); M1
+correctly supplies M2's tables, approval.status additive OK, but M1 over-creates M3/M4 tables
+(c); api/services elaboration acceptable (d); R17-in-M5 DEFENSIBLE per design deliverable
+inventory (e); M1-T06 down-scope (f); ≥15 verifies sampled, all conformant except the two named
+defects (g); coverage clean — no orphan, no double-owned (h).
+Checkpoint commit before fixes: 5f0cb81.
