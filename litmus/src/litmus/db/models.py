@@ -229,9 +229,7 @@ class GoldenSet(Base):
 
     __tablename__ = "golden_set"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     version: Mapped[str] = mapped_column(Text, nullable=False)
 
 
@@ -243,13 +241,17 @@ class GoldenItem(Base):
     production; tests use create_all which materialises Text NOT NULL (sufficient
     to enforce the NULL-rejection tested by TC-M3-01).
     ground_truth_author_kind restricts writers at the app layer (R7).
+
+    M3-T03 additions (R10 contamination screen):
+      embedding         — dense vector stored as JSONB array; populated on
+                          admission by the contamination screener.
+      memorization_flag — True iff the memorization probe flagged this item
+                          during its admission screen; NULL = not yet screened.
     """
 
     __tablename__ = "golden_item"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     golden_set_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("golden_set.id"), nullable=False
     )
@@ -258,6 +260,9 @@ class GoldenItem(Base):
     ground_truth_author_kind: Mapped[str | None] = mapped_column(Text, nullable=True)
     labels: Mapped[Any] = mapped_column(JSONB, nullable=True)
     kappa: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    # M3-T03 additive columns (R10 contamination screen)
+    embedding: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    memorization_flag: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 # ---------------------------------------------------------------------------
@@ -276,9 +281,7 @@ class JudgeCalibration(Base):
 
     __tablename__ = "judge_calibration"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     judge_fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
     precision: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
     recall: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
