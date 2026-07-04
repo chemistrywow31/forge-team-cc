@@ -14,7 +14,9 @@ from pydantic import BaseModel, Field
 class CalibrationReport(BaseModel):
     """Response body for a completed calibration run (judge calibrate)."""
 
-    judge_fingerprint: str = Field(..., description="Fingerprint of the JudgeConfig that was calibrated.")
+    judge_fingerprint: str = Field(
+        ..., description="Fingerprint of the JudgeConfig that was calibrated."
+    )
     precision: Decimal | None = Field(None, description="Precision measured on the golden set.")
     recall: Decimal | None = Field(None, description="Recall measured on the golden set.")
     passed: bool = Field(..., description="True when P/R threshold is met; scoring is now allowed.")
