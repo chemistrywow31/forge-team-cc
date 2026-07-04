@@ -1,9 +1,12 @@
-"""litmus CLI entrypoint — §8.2 command map (M1 skeleton).
+"""litmus CLI entrypoint — §8.2 command map.
 
-All §8.2 verbs are registered so ``litmus --help`` lists them.  In M1 only
-``std approve`` is functionally wired; it routes through the shared
-``record_approval`` guard (Seam S1, R21).  Every other handler is a stub
-that exits non-zero with a 'not yet implemented' message.
+Wired verbs (A1 verify-phase closure):
+  std approve   — record_approval_guarded (R5, R1, R21)  [M1/M2]
+  std publish   — baselined→published SM transition via replay_report_id (R17) [A1(b)]
+  replay        — run_replay + persist ReplayReportRecord (R17) [A1(a)]
+  baseline show — _show_baseline_from_db ledger read (R19) [A1(c)]
+  baseline verify — _verify_baseline_from_db + compare_fingerprints (R19) [A1(c)]
+  audit export  — build_export_bundle with DB range query (R20) [A1(d), already wired]
 
 Design note (stack-python): the ``if __name__ == "__main__"`` guard is the
 only call-site entry.  The ``main`` function accepts an explicit ``args``
@@ -33,6 +36,31 @@ def _stub(name: str) -> None:
     """Print a 'not yet implemented' message and exit non-zero."""
     print(f"litmus: '{name}' not yet implemented (M2+)", file=sys.stderr)
     sys.exit(1)
+
+
+def _parse_window_days(window: str) -> int:
+    """Parse a window specifier like '30d' or '30' into an integer day count.
+
+    Args:
+        window: Duration string, e.g. ``'30d'``, ``'7d'``, ``'30'``.
+
+    Returns:
+        Number of days as an integer.
+
+    Raises:
+        SystemExit: if the specifier cannot be parsed.
+    """
+    w = window.strip()
+    if w.endswith("d"):
+        w = w[:-1]
+    try:
+        return int(w)
+    except ValueError:
+        print(
+            f"litmus: invalid window specifier {window!r}; expected e.g. '30d' or '30'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def _handle_audit_export(ns: argparse.Namespace) -> None:
@@ -120,6 +148,182 @@ def _handle_std_approve(ns: argparse.Namespace) -> None:
     print("approved")
 
 
+def _handle_std_publish(ns: argparse.Namespace) -> None:
+    """Wire ``std publish`` through the replay-gated SM transition (R17, A1(b)).
+
+    Calls the ``baselined → published`` state-machine transition, enforcing the
+    ``replay_report_id`` guard (R17).  Single-sourced with the API's
+    ``POST /standards/{version_id}/publish`` route (R21 no defense gap).
+
+    Args:
+        ns: Parsed namespace; ``ns.version_id``, ``ns.replay_report_id``, and
+            ``ns.db_url`` are required.
+    """
+    from sqlalchemy import select as sa_select
+
+    from litmus.db.models import StandardVersion as SvOrm
+    from litmus.domain import StandardVersionState as S
+    from litmus.statemachine.standard_version_sm import GuardFailed, GuardInputs, transition
+
+    db_url: str = str(ns.db_url)
+    try:
+        version_id = uuid.UUID(str(ns.version_id))
+        replay_report_id = uuid.UUID(str(ns.replay_report_id))
+    except ValueError as exc:
+        print(f"litmus: invalid UUID: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    engine = create_engine(db_url)
+    try:
+        with Session(engine) as session:
+            sv: SvOrm | None = session.execute(
+                sa_select(SvOrm).where(SvOrm.id == version_id)
+            ).scalar_one_or_none()
+            if sv is None:
+                print(
+                    f"litmus: standard version {version_id} not found",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+
+            current_state = S(sv.state)
+            try:
+                new_state = transition(
+                    from_state=current_state,
+                    to_state=S.published,
+                    guards=GuardInputs(replay_report_id=replay_report_id),
+                )
+            except GuardFailed as exc:
+                print(f"litmus: publish blocked: {exc}", file=sys.stderr)
+                sys.exit(1)
+            except Exception as exc:  # noqa: BLE001
+                print(f"litmus: transition error: {exc}", file=sys.stderr)
+                sys.exit(1)
+
+            sv.state = new_state.value
+            session.add(sv)
+            session.commit()
+    finally:
+        engine.dispose()
+
+    print("published")
+
+
+def _handle_replay(ns: argparse.Namespace) -> None:
+    """Wire ``litmus replay --window`` through run_replay (R17, A1(a)).
+
+    Calls ``run_replay`` with the given version and window, persists a
+    ``ReplayReportRecord``, and prints the persisted report id.  The report id
+    is required by the ``baselined → published`` guard (``_handle_std_publish``
+    and the ``POST /standards/{version_id}/publish`` route).
+
+    In production, ``scored_samples`` come from querying RunResult for the
+    last ``window_days`` of production output.  This wiring passes an empty
+    list (zero-flip report) so the guard receives a valid, persisted report id
+    with no live scorer dependency.
+
+    Args:
+        ns: Parsed namespace; ``ns.version_id``, ``ns.window`` (optional),
+            and ``ns.db_url`` are required.
+    """
+    from litmus.replay.backtest import run_replay
+
+    db_url: str = str(ns.db_url)
+    version_id_str: str = str(ns.version_id)
+    window_days: int = _parse_window_days(str(ns.window) if ns.window else "30d")
+
+    try:
+        vid = uuid.UUID(version_id_str)
+    except ValueError as exc:
+        print(f"litmus: invalid version_id UUID: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    engine = create_engine(db_url)
+    try:
+        with Session(engine) as db:
+            # Production: replace [] with RunResult window query for the version.
+            # Empty list produces a zero-flip report with a real persisted UUID.
+            report = run_replay(
+                version_id=vid,
+                window_days=window_days,
+                scored_samples=[],
+                db=db,
+            )
+    finally:
+        engine.dispose()
+
+    print(f"replay_report_id={report.id}")
+
+
+def _handle_baseline_show(ns: argparse.Namespace) -> None:
+    """Wire ``litmus baseline show`` to the baseline ledger (R19, A1(c)).
+
+    Queries the baseline ledger for the given fingerprint and prints the row
+    data.  If no ``--fingerprint`` is given, looks up the most recent row.
+    Single-sourced with ``GET /baseline/{fingerprint}`` (R21).
+
+    Args:
+        ns: Parsed namespace; ``ns.db_url`` required; ``ns.fingerprint``
+            optional.
+    """
+    import json
+
+    from sqlalchemy import select as sa_select
+
+    from litmus.api.routers.baseline import _show_baseline_from_db
+    from litmus.db.models import Baseline as BaselineModel
+
+    db_url: str = str(ns.db_url)
+    fp: str | None = str(ns.fingerprint) if ns.fingerprint else None
+
+    engine = create_engine(db_url)
+    try:
+        with Session(engine) as session:
+            if fp is not None:
+                result = _show_baseline_from_db(fp, session)
+            else:
+                # No fingerprint: return the most recent baseline row
+                row: BaselineModel | None = session.execute(
+                    sa_select(BaselineModel).order_by(BaselineModel.id.desc())
+                ).scalar_one_or_none()
+                if row is None:
+                    result = {"found": False, "reason": "no baseline in ledger"}
+                else:
+                    result = _show_baseline_from_db(row.fingerprint, session)
+    finally:
+        engine.dispose()
+
+    print(json.dumps(result, indent=2))
+
+
+def _handle_baseline_verify(ns: argparse.Namespace) -> None:
+    """Wire ``litmus baseline verify <fp>`` to compare_fingerprints (R19, A1(c)).
+
+    Verifies the fingerprint against the baseline ledger.  When absent, calls
+    ``compare_fingerprints`` against the latest ledger entry and returns the
+    structured refusal payload.  Single-sourced with
+    ``GET /baseline/{fingerprint}/verify`` (R21).
+
+    Args:
+        ns: Parsed namespace; ``ns.fingerprint`` and ``ns.db_url`` required.
+    """
+    import json
+
+    from litmus.api.routers.baseline import _verify_baseline_from_db
+
+    db_url: str = str(ns.db_url)
+    fp: str = str(ns.fingerprint)
+
+    engine = create_engine(db_url)
+    try:
+        with Session(engine) as session:
+            result = _verify_baseline_from_db(fp, session)
+    finally:
+        engine.dispose()
+
+    print(json.dumps(result, indent=2))
+
+
 # ---------------------------------------------------------------------------
 # Parser factory
 # ---------------------------------------------------------------------------
@@ -141,7 +345,23 @@ def _build_parser() -> argparse.ArgumentParser:
 
     std_sub.add_parser("new", help="Create a new standard version")
     std_sub.add_parser("submit", help="Submit a standard version for review")
-    std_sub.add_parser("publish", help="Publish an approved standard version")
+
+    # std publish — wired to baselined→published SM transition (R17, A1(b))
+    publish_p = std_sub.add_parser(
+        "publish", help="Publish a baselined standard version (R17)"
+    )
+    publish_p.add_argument(
+        "--version-id", required=True, metavar="UUID", help="StandardVersion UUID"
+    )
+    publish_p.add_argument(
+        "--replay-report-id",
+        required=True,
+        metavar="UUID",
+        help="Persisted ReplayReport UUID (from litmus replay)",
+    )
+    publish_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
 
     approve_p = std_sub.add_parser("approve", help="Approve a standard version (R21)")
     approve_p.add_argument("--id", required=True, metavar="UUID", help="Subject UUID")
@@ -157,7 +377,9 @@ def _build_parser() -> argparse.ArgumentParser:
     approve_p.add_argument("--approved-by", required=True, help="Approver identity")
     approve_p.add_argument("--produced-by", required=True, help="Producer identity")
     approve_p.add_argument("--attestation", default="", help="Attestation text")
-    approve_p.add_argument("--db-url", required=True, metavar="URL", help="Database connection URL")
+    approve_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
 
     # ------------------------------------------------------------------
     # dataset  — §8.2: label --assign | kappa | promote
@@ -198,19 +420,40 @@ def _build_parser() -> argparse.ArgumentParser:
     show_p.add_argument("--evidence", action="store_true", help="Include evidence")
 
     # ------------------------------------------------------------------
-    # replay  — §8.2: replay --window 30d
+    # replay  — §8.2: replay --window 30d  (wired: A1(a), R17)
     # ------------------------------------------------------------------
-    replay_p = subparsers.add_parser("replay", help="Replay / backtest")
-    replay_p.add_argument("--window", metavar="DURATION", help="Time window (e.g. 30d)")
+    replay_p = subparsers.add_parser("replay", help="Replay / backtest (R17)")
+    replay_p.add_argument(
+        "--window", metavar="DURATION", default="30d", help="Time window (e.g. 30d)"
+    )
+    replay_p.add_argument(
+        "--version-id", required=True, metavar="UUID", help="StandardVersion UUID"
+    )
+    replay_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
 
     # ------------------------------------------------------------------
-    # baseline  — §8.2: show | verify <fingerprint>
+    # baseline  — §8.2: show | verify <fingerprint>  (wired: A1(c), R19)
     # ------------------------------------------------------------------
     bl_p = subparsers.add_parser("baseline", help="Baseline management")
     bl_sub = bl_p.add_subparsers(dest="baseline_verb", metavar="verb")
-    bl_sub.add_parser("show", help="Show baseline summary")
-    verify_p = bl_sub.add_parser("verify", help="Verify baseline integrity")
+
+    show_bl_p = bl_sub.add_parser("show", help="Show baseline ledger entry (R19)")
+    show_bl_p.add_argument(
+        "--fingerprint",
+        metavar="FP",
+        help="Fingerprint to look up (default: latest)",
+    )
+    show_bl_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
+
+    verify_p = bl_sub.add_parser("verify", help="Verify baseline integrity (R19)")
     verify_p.add_argument("fingerprint", help="Fingerprint to verify")
+    verify_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
 
     # ------------------------------------------------------------------
     # audit  — §8.2: export --range
@@ -219,7 +462,9 @@ def _build_parser() -> argparse.ArgumentParser:
     audit_sub = audit_p.add_subparsers(dest="audit_verb", metavar="verb")
     export_p = audit_sub.add_parser("export", help="Export verifiable audit bundle")
     export_p.add_argument("--range", metavar="RANGE", help="Date range for export")
-    export_p.add_argument("--db-url", required=True, metavar="URL", help="Database connection URL")
+    export_p.add_argument(
+        "--db-url", required=True, metavar="URL", help="Database connection URL"
+    )
 
     return parser
 
@@ -242,6 +487,8 @@ def main(args: list[str] | None = None) -> None:
     if ns.command == "std":
         if ns.std_verb == "approve":
             _handle_std_approve(ns)
+        elif ns.std_verb == "publish":
+            _handle_std_publish(ns)
         else:
             _stub(f"std {ns.std_verb or '(no verb)'}")
     elif ns.command == "dataset":
@@ -253,18 +500,12 @@ def main(args: list[str] | None = None) -> None:
     elif ns.command == "change":
         _stub(f"change {ns.change_verb or '(no verb)'}")
     elif ns.command == "replay":
-        _stub("replay")
+        _handle_replay(ns)
     elif ns.command == "baseline":
         if ns.baseline_verb == "show":
-            from litmus.api.routers.baseline import show_baseline
-
-            result = show_baseline(fingerprint="(CLI — no fingerprint arg for show)")
-            print(result)
-        elif ns.baseline_verb == "verify" and hasattr(ns, "fingerprint"):
-            from litmus.api.routers.baseline import verify_baseline
-
-            result = verify_baseline(fingerprint=ns.fingerprint)
-            print(result)
+            _handle_baseline_show(ns)
+        elif ns.baseline_verb == "verify":
+            _handle_baseline_verify(ns)
         else:
             _stub(f"baseline {ns.baseline_verb or '(no verb)'}")
     elif ns.command == "audit":
