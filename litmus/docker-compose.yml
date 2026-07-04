@@ -31,14 +31,17 @@ services:
 
   worker:
     build: .
-    # Worker CMD override (finalized M2 with full runner_worker module)
+    # Worker CMD (finalized M2 — runner_worker drain loop)
     command: ["python", "-m", "litmus.workers.runner_worker"]
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://litmus:changeme@postgres:5432/litmus}
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - fs_artifacts:/var/litmus/artifacts
     restart: unless-stopped
 
 volumes:
   pg_data:
+  fs_artifacts:

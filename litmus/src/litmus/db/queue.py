@@ -48,3 +48,35 @@ def dequeue(session: Session, worker_id: str) -> TaskQueue | None:
     row.locked_at = datetime.now(tz=UTC)
     session.flush()
     return row
+
+
+def claim_next(session: Session, worker_id: str) -> TaskQueue | None:
+    """Claim the next pending task, setting status='claimed' + lock metadata.
+
+    Wraps the SKIP LOCKED statement, marks the row as claimed, and returns
+    it.  Returns None when the queue is empty.  Caller owns commit/rollback.
+    """
+    row: TaskQueue | None = session.scalars(_DEQUEUE_STMT).first()
+    if row is None:
+        return None
+    row.status = "claimed"
+    row.locked_by = worker_id
+    row.locked_at = datetime.now(tz=UTC)
+    session.flush()
+    return row
+
+
+def mark_done(session: Session, tq_id: uuid.UUID) -> None:
+    """Mark a task_queue row as completed (idempotent, transactional)."""
+    row: TaskQueue | None = session.get(TaskQueue, tq_id)
+    if row is not None and row.status != "completed":
+        row.status = "completed"
+        session.flush()
+
+
+def mark_failed(session: Session, tq_id: uuid.UUID, reason: str = "") -> None:
+    """Mark a task_queue row as failed (idempotent, transactional)."""
+    row: TaskQueue | None = session.get(TaskQueue, tq_id)
+    if row is not None and row.status != "failed":
+        row.status = "failed"
+        session.flush()
