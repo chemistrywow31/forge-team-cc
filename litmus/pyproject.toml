@@ -15,6 +15,9 @@ dependencies = [
     "testcontainers[postgres]>=4.7",
 ]
 
+[project.scripts]
+litmus = "litmus.cli.main:main"
+
 [build-system]
 requires = ["uv_build>=0.11.26,<0.12.0"]
 build-backend = "uv_build"
