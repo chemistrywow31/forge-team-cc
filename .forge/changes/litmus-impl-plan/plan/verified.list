@@ -77,3 +77,6 @@ cd litmus && uv run pytest tests/unit/test_paired.py tests/unit/test_ci.py -q &&
 
 # M4-T02
 cd litmus && uv run pytest tests/unit/test_bootstrap.py tests/unit/test_resampling.py -q && uv run ruff check src/litmus/stats/bootstrap.py src/litmus/stats/resampling.py
+
+# M4-T03
+cd litmus && uv run pytest tests/unit/test_changeset_sm.py -q && uv run ruff check src/litmus/statemachine/changeset_sm.py
