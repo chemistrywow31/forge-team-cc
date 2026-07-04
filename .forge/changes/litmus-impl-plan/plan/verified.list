@@ -146,3 +146,6 @@ cd litmus && uv run pymarkdown scan docs/features/F5-regression-gate.md docs/fea
 
 # M5-T13
 cd litmus && uv run pymarkdown scan docs/reference/cli-reference.md docs/reference/api-contract.md docs/reference/a11y-contract.md
+
+# FIX-4 (M2-T06 DB trigger backstop)
+cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_receipt_db_backstop.py tests/integration/test_receipts.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus
