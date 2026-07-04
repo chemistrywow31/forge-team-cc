@@ -4,6 +4,10 @@ Pure-domain module — no DB dependency.  Guards read computed system metrics
 (κ, judge P/R, sample_n); caller-asserted boolean flags are not accepted (R2).
 Guard implementations for κ / judge-P/R arrive in M3; this module owns the
 interface and the structural skip-prevention.
+Actor/role guard (R7): the `in_review → approved_direction` transition (and
+all advances out of `in_review`) requires a human Owner actor; AI/service
+actors are rejected with IllegalActor.  The actor value is system-supplied
+(from the API/CLI auth layer) — never a human-declared bypass flag.
 """
 from __future__ import annotations
 
@@ -11,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from litmus.domain import StandardVersionState as StandardVersionState
+from litmus.domain.actor import Actor, ActorKind, Role
 
 
 class IllegalTransition(Exception):
@@ -19,6 +24,10 @@ class IllegalTransition(Exception):
 
 class GuardFailed(Exception):
     """Raised when a guard condition is not satisfied for a valid transition."""
+
+
+class IllegalActor(Exception):
+    """Raised when the supplied actor lacks the required kind/role for a transition (R7)."""
 
 
 @dataclass(frozen=True)
@@ -76,11 +85,22 @@ _TRANSITIONS: dict[
     (_S.calibrating, _S.approved_direction): [],
 }
 
+# Transitions that require a human Owner actor when an actor is supplied (R7).
+# AI/service actors — even with Role.owner — are rejected for these edges.
+_HUMAN_OWNER_REQUIRED: frozenset[tuple[StandardVersionState, StandardVersionState]] = frozenset(
+    {
+        (_S.in_review, _S.approved_direction),
+        (_S.in_review, _S.draft),
+    }
+)
+
 
 def transition(
     from_state: StandardVersionState,
     to_state: StandardVersionState,
     guards: GuardInputs,
+    *,
+    actor: Actor | None = None,
 ) -> StandardVersionState:
     """Apply a state transition, enforcing the §4.1 table and guard conditions.
 
@@ -88,6 +108,9 @@ def transition(
         from_state: Current state of the StandardVersion.
         to_state:   Desired target state.
         guards:     Computed system inputs (κ, judge P/R, sample_n).
+        actor:      Optional actor identity (system-supplied from auth layer).
+                    When provided, transitions in ``_HUMAN_OWNER_REQUIRED``
+                    reject any actor that is not a human Owner (R7).
 
     Returns:
         The new state on success.
@@ -95,6 +118,7 @@ def transition(
     Raises:
         IllegalTransition: if the (from, to) edge is absent from the §4.1 table.
         GuardFailed:       if a guard condition is not satisfied.
+        IllegalActor:      if the actor lacks the required kind/role for the edge.
     """
     guard_fns = _TRANSITIONS.get((from_state, to_state))
     if guard_fns is None:
@@ -104,4 +128,10 @@ def transition(
         )
     for guard_fn in guard_fns:
         guard_fn(guards)
+    if actor is not None and (from_state, to_state) in _HUMAN_OWNER_REQUIRED:
+        if actor.kind != ActorKind.human or actor.role != Role.owner:
+            raise IllegalActor(
+                f"Transition {from_state.value!r}→{to_state.value!r} requires a human "
+                f"Owner; got kind={actor.kind.value!r} role={actor.role.value!r}."
+            )
     return to_state
