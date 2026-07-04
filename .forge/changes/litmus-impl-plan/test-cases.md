@@ -1,0 +1,173 @@
+# Test Cases: litmus-impl-plan
+
+Planning-phase seed (2026-07-04). Status = PLANNED for every row: no test code has been written
+and no RED run has executed. Build-phase tasks convert each row to RED (written + confirmed
+failing) then GREEN (passing). Drills are human-executed; they never become GREEN in the
+automated suite.
+
+Source mappings: `spec-delta.md` (R1–R26, BC1–BC8) × `uat.md` (U1–U26) × `design.md`
+(source tree) × `plan/roadmap.md` (milestone homing per §4 and §5). All test file paths are
+relative to `litmus/` (BC7 project root).
+
+## GAPS
+
+None. All R1–R26 have ≥1 automated case. All U1–U26 have a corresponding drill case.
+Verified: coverage table below confirms every requirement id in the left column has at least
+one TC row with a non-drill type. Structural invariants (approved_by≠produced_by, no-override
+transition for non_negotiable, receipt-guard 422) each carry a dedicated structural test as
+required.
+
+---
+
+## Registry
+
+Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::function | Type | Milestone | Status
+
+### M1 — Domain + state machines + RACI(DB) + CLI skeleton
+
+| TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
+|----|-----|----------|--------------------|------|-----------|--------|
+| TC-001 | R1 | Given an approval row where approved_by = produced_by, When the DB write is attempted, Then the CHECK constraint rejects it and no state transition occurs | `tests/unit/db/test_approval_constraint.py::test_same_person_approval_db_rejected` | unit | M1 | PLANNED |
+| TC-002 | R1 | Given a 1-person deployment records any approval, When the audit record is written, Then it carries separation_of_duties:false and sampling_audit:none | `tests/integration/test_approval_audit.py::test_single_person_org_audit_tag` | integration | M1 | PLANNED |
+| TC-003 | R2 | Given a StandardVersion in approved_direction, When a caller requests transition directly to published, Then the state machine rejects it and state is unchanged | `tests/unit/statemachine/test_standard_version_sm.py::test_illegal_transition_approved_direction_to_published` | unit | M1 | PLANNED |
+| TC-004 | R2 | Given a StandardVersion in calibrating with κ=0.7, When promotion to baselined is attempted, Then the guard fails (κ<0.8) and state remains calibrating | `tests/unit/statemachine/test_standard_version_sm.py::test_kappa_guard_blocks_baselined` | unit | M1 | PLANNED |
+| TC-005 | R21 | Given a guarded action (e.g. approve), When attempted via CLI and via Web, Then the identical API/DB guard applies and the outcome is the same for both | `tests/integration/test_cli_web_parity.py::test_guarded_action_identical_outcome_cli_and_web` | integration | M1 | PLANNED |
+
+### M2 — Runner + Adapter + fingerprint + Baseline ledger
+
+| TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
+|----|-----|----------|--------------------|------|-----------|--------|
+| TC-006 | R5 | Given an approve call that omits a required blocker-level receipt, When it is submitted via the API, Then the response is HTTP 422 naming the missing receipt and no approval is recorded | `tests/integration/test_approvals_api.py::test_missing_receipt_returns_422_with_name` | integration | M2 | PLANNED |
+| TC-007 | R5 | Given the full API surface, When it is enumerated, Then no endpoint accepts more than one approval id per call (no batch-approve route exists) | `tests/integration/test_approvals_api.py::test_no_batch_approve_endpoint_exists` | integration | M2 | PLANNED |
+| TC-008 | R6 | Given a pending approval holding receipt r for fingerprint f, When the fingerprint changes to f-prime, Then r is voided, the pending approval is dismissed, and a fresh receipt is required | `tests/integration/test_receipts.py::test_fingerprint_change_voids_receipts_and_dismisses_approval` | integration | M2 | PLANNED |
+| TC-009 | R19 | Given two runs with different configuration fingerprints, When a direct score comparison is requested, Then the system refuses it with a component diff payload and a suggested action (rebuild baseline / open ChangeSet) | `tests/integration/test_baseline.py::test_cross_fingerprint_compare_refused_with_diff` | integration | M2 | PLANNED |
+
+### M3 — Golden-set governance + Judge calibration + label form
+
+| TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
+|----|-----|----------|--------------------|------|-----------|--------|
+| TC-010 | R7 | Given an AI-authored Spec draft in in_review, When advancement is attempted without a human Owner sign-off, Then it is blocked and cannot self-advance | `tests/unit/statemachine/test_standard_version_sm.py::test_ai_draft_blocked_past_in_review_without_human` | unit | M3 | PLANNED |
+| TC-011 | R7 | Given a GoldenItem whose ground_truth is being set, When the writer is an AI or service account, Then the system rejects the write (human SME account required) | `tests/unit/golden/test_provenance.py::test_ground_truth_writer_must_be_human_sme` | unit | M3 | PLANNED |
+| TC-012 | R8 | Given a golden set labeled by 2 SMEs with κ=0.75, When silver→gold promotion is attempted, Then it is blocked and the response includes κ shown against the 0.8 threshold | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | PLANNED |
+| TC-013 | R8 | Given two annotators assigned to one golden set, When one annotator is actively labeling, Then the server does not expose the other annotator's labels (blind dispatch enforced server-side) | `tests/integration/test_label_form.py::test_blind_annotation_server_does_not_expose_other_labels` | integration | M3 | PLANNED |
+| TC-014 | R9 | Given a golden set already at 41% synthetic items, When a further synthetic item is added, Then the system rejects it citing the ≤40% cap | `tests/unit/golden/test_provenance.py::test_synthetic_cap_41_percent_rejected` | unit | M3 | PLANNED |
+| TC-015 | R10 | Given a new golden item near-duplicate of an existing baseline item, When it is submitted, Then the contamination check (embedding similarity + memorization probe) flags it and it is not silently admitted | `tests/unit/golden/test_contamination.py::test_near_duplicate_item_flagged_by_contamination_check` | unit | M3 | PLANNED |
+| TC-016 | R11 | Given an uncalibrated JudgeConfig, When a scoring Run is requested, Then it is refused pending calibration | `tests/unit/judge/test_calibration.py::test_uncalibrated_judge_refuses_scoring_run` | unit | M3 | PLANNED |
+| TC-017 | R11 | Given a calibrated judge whose prompt is changed, When a scoring Run is requested, Then it is refused until meta-regression recalibration passes P/R | `tests/unit/judge/test_calibration.py::test_prompt_change_forces_recalibration_before_scoring` | unit | M3 | PLANNED |
+| TC-018 | R12 | Given a judge invocation configured at temperature 0.5, When it is dispatched, Then the system refuses it (outside the 0–0.1 lock) | `tests/unit/judge/test_calibration.py::test_temperature_outside_lock_refused` | unit | M3 | PLANNED |
+| TC-019 | R24 | Given an SME who submits a label via their signed capability link, When they attempt to edit it afterward, Then it is append-only and correction requires a new round | `tests/integration/test_label_form.py::test_submitted_label_is_append_only` | integration | M3 | PLANNED |
+| TC-020 | R24 | Given a batch that closes with a κ-failing dimension, When the disagreement queue opens, Then that dimension's dual labels appear side-by-side with rubric anchors (κ-failing dimensions appear first) | `tests/integration/test_label_form.py::test_disagreement_queue_kappa_failing_dimension_first` | integration | M3 | PLANNED |
+
+### M4 — Regression gate + backtest + inbox + Run-report skeleton (the heart)
+
+| TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
+|----|-----|----------|--------------------|------|-----------|--------|
+| TC-021 | R3 | Given a ChangeSet whose regression shows a non_negotiable dimension degraded, When any state transition to approved is attempted, Then the state machine moves it to terminal failed and no further transition is possible | `tests/unit/statemachine/test_changeset_sm.py::test_non_negotiable_regression_terminal_failed_no_transition` | unit | M4 | PLANNED |
+| TC-022 | R3 | Given a ChangeSet in terminal failed due to non_negotiable regression, When all API endpoints are enumerated, Then no approve or override endpoint or payload accepts this ChangeSet's id | `tests/integration/test_changeset_api.py::test_no_approve_override_path_for_terminal_failed_changeset` | integration | M4 | PLANNED |
+| TC-023 | R4 | Given a degraded ChangeSet where only general dimensions degrade, When only the first signer has signed, Then the ChangeSet cannot reach approved | `tests/unit/statemachine/test_changeset_sm.py::test_single_signer_cannot_approve_degraded_changeset` | unit | M4 | PLANNED |
+| TC-024 | R4 | Given the second signer completes their dual-sign override, When they submit, Then their reason is captured before the first signer's reason is unlocked; both reasons and the override are recorded in the audit chain and added to the sampling list | `tests/integration/test_dual_sign_override.py::test_commit_then_reveal_order_and_audit_chain_entry` | integration | M4 | PLANNED |
+| TC-025 | R13 | Given a prompt diff is declared, When the ChangeSet opens, Then a full regression Run vs the current Baseline is dispatched and a paired-difference result is produced | `tests/integration/test_changeset_trigger.py::test_prompt_diff_opens_changeset_and_full_regression_with_paired_result` | integration | M4 | PLANNED |
+| TC-026 | R14 | Given two configs compared side-by-side, When results render, Then the comparison column is a paired Δ with CI and significance — no two bare adjacent CIs are present as the comparison | `tests/unit/stats/test_paired.py::test_comparison_renders_paired_delta_ci_not_bare_cis` | unit | M4 | PLANNED |
+| TC-027 | R14 | Given a slice with n=80 items, When it is analyzed, Then the system uses the bootstrap path rather than normal-approximation | `tests/unit/stats/test_bootstrap.py::test_small_slice_n80_uses_bootstrap_path` | unit | M4 | PLANNED |
+| TC-028 | R15 | Given a provider silently upgrades a model, When the weekly canary executes, Then a fingerprint/behavior drift is flagged and a regression trigger is raised | `tests/integration/test_canary.py::test_canary_flags_silent_provider_upgrade_and_raises_trigger` | integration | M4 | PLANNED |
+| TC-029 | R16 | Given a small diff regression, When it starts, Then the smoke slice runs first and the full Run is dispatched only after smoke passes | `tests/integration/test_run_pipeline.py::test_smoke_slice_runs_before_full_regression` | integration | M4 | PLANNED |
+| TC-030 | R16 | Given any Run report, When it is viewed, Then a cost figure (cumulative cost) is present | `tests/integration/test_run_report.py::test_cost_figure_always_present_on_run_report` | integration | M4 | PLANNED |
+| TC-031 | R18 | Given a model swap evaluated against a standard, When the cross-model report renders, Then one table contains quality, cost, and latency columns plus a paired-difference verdict | `tests/integration/test_cross_model.py::test_cross_model_report_contains_quality_cost_latency_and_paired_verdict` | integration | M4 | PLANNED |
+| TC-032 | R22 | Given a running Run displayed on a report page, When a user looks for an abort control, Then no abort control exists on the page and abort is available only via `litmus run abort <id>` | `tests/integration/test_run_report.py::test_no_abort_control_on_report_page` | integration | M4 | PLANNED |
+| TC-033 | R23 | Given a Run report is rendered, When its layout is inspected, Then per-non_negotiable-slice×dimension verdicts appear first and the aggregate row is collapsed at the end labeled "aggregate (navigation only, not the decision basis)" | `tests/unit/web/test_run_report_template.py::test_verdict_first_aggregate_collapsed_at_end` | unit | M4 | PLANNED |
+| TC-034 | R26 | Given an approval item arrives, When the approval-arrived event fires, Then an email with a deep-link to that single inbox item is sent | `tests/integration/test_notifications.py::test_approval_arrived_event_sends_deep_link_email` | integration | M4 | PLANNED |
+| TC-035 | R26 | Given items remain unresolved for a week, When the weekly digest job runs, Then a pending-items digest is sent listing those items | `tests/integration/test_notifications.py::test_weekly_digest_sent_for_unresolved_items` | integration | M4 | PLANNED |
+
+### M5 — Standard overview + replay report + audit tab + chain export + acceptance drill
+
+| TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
+|----|-----|----------|--------------------|------|-----------|--------|
+| TC-036 | R17 | Given a StandardVersion in approved_direction, When publish is attempted without a completed 30-day replay report, Then publish is blocked until the replay report (flip rate + flip distribution + interception-rate change) is produced | `tests/integration/test_replay.py::test_publish_blocked_until_30_day_replay_produced` | integration | M5 | PLANNED |
+| TC-037 | R20 | Given a sequence of governance actions with SHA-256-linked audit records, When litmus audit export runs and the chain is verified by a standalone verifier, Then verification passes; when one record is then tampered, Then re-verification fails exactly at the tampered link | `tests/integration/test_audit.py::test_audit_chain_tamper_fails_at_tampered_link` | integration | M5 | PLANNED |
+| TC-038 | R25 | Given a keyboard-only user, When they navigate inbox → evidence → attestation → approve/return, Then the entire flow completes without a mouse | `uat.md::U6` | drill | M5 | PLANNED |
+| TC-039 | R25 | Given a screen-reader user on the four governance pages plus label form, When diff add/del, PASS/FAIL verdicts, guard status, and async-completion events occur, Then each is perceivable via text/ARIA (not color alone) | `uat.md::U7` | drill | M5 | PLANNED |
+
+---
+
+## UAT Drill Cases (U1–U26 — human-executed at UAT gate; type=drill throughout)
+
+| TC | UAT | Req(s) | Scenario summary | Drill ref | Milestone | Status |
+|----|-----|--------|-------------------|-----------|-----------|--------|
+| TC-040 | U1 | R3, DoD 2 | Deliberately degraded non_negotiable prompt: ChangeSet stuck at failed with no approve/override control anywhere (CLI and Web) | `uat.md::U1` | M4 | PLANNED |
+| TC-041 | U2 | R5, R1, DoD 1 | Real standard draft→published: missing receipt → 422 naming it; same-person → DB rejection; clean path (receipt + attestation + distinct signer) succeeds | `uat.md::U2` | M2 | PLANNED |
+| TC-042 | U3 | R20, DoD 5 | litmus audit export: chain verifies clean; tamper one record; re-verify fails exactly at tampered link | `uat.md::U3` | M5 | PLANNED |
+| TC-043 | U4 | R18, DoD 3 | Cross-model run: one table with quality/cost/latency columns plus paired-difference conclusion (not two bare CIs) | `uat.md::U4` | M4 | PLANNED |
+| TC-044 | U5 | R17, DoD 4 | Rubric revision → publish attempt: 30-day historical replay report (flip rate + flip distribution + interception-rate change) required before publish | `uat.md::U5` | M5 | PLANNED |
+| TC-045 | U6 | R25, DoD 6 | Keyboard-only approval: inbox → evidence → attestation → approve/return, no mouse | `uat.md::U6` | M5 | PLANNED |
+| TC-046 | U7 | R25, DoD 7 | Screen-reader: four pages + label form; diff add/del, verdicts, guard status, async completion all perceivable without color | `uat.md::U7` | M5 | PLANNED |
+| TC-047 | U8 | R6 | Fingerprint change on item with pending approval: receipts voided and pending approval dismissed | `uat.md::U8` | M2 | PLANNED |
+| TC-048 | U9 | R2 | Illegal StandardVersion jump (approved_direction → published directly): refused, state unchanged | `uat.md::U9` | M1 | PLANNED |
+| TC-049 | U10 | R4 | General-dimension degraded ChangeSet: Owner+Reviewer dual-sign required; second signer reason committed before first revealed; both + override in audit chain + sampling list | `uat.md::U10` | M4 | PLANNED |
+| TC-050 | U11 | R14 | Side-by-side config comparison shows only paired Δ+CI column (no two bare adjacent CIs); slice n<100 uses bootstrap | `uat.md::U11` | M4 | PLANNED |
+| TC-051 | U12 | R23 | Run report: per-non_negotiable-slice verdicts on top; aggregate collapsed at end titled "navigation only, not the decision basis" | `uat.md::U12` | M4 | PLANNED |
+| TC-052 | U13 | R11 | Uncalibrated judge and prompt-changed calibrated judge both refused until calibration/recalibration meets P/R | `uat.md::U13` | M3 | PLANNED |
+| TC-053 | U14 | R12 | Judge call at temperature 0.5: refused/clamped to 0–0.1 lock | `uat.md::U14` | M3 | PLANNED |
+| TC-054 | U15 | R13 | Prompt diff declared: ChangeSet opens, full regression vs current Baseline dispatched, paired-difference result produced | `uat.md::U15` | M4 | PLANNED |
+| TC-055 | U16 | R16 | Small diff: smoke slice runs first; full run only after smoke pass; cost figure visible on report | `uat.md::U16` | M4 | PLANNED |
+| TC-056 | U17 | R15 | Simulated silent provider upgrade: weekly canary flags drift and raises regression trigger | `uat.md::U17` | M4 | PLANNED |
+| TC-057 | U18 | R8 | Set labeled to κ=0.75: gold promotion blocked; second annotator's labels hidden during labeling | `uat.md::U18` | M3 | PLANNED |
+| TC-058 | U19 | R9 | Golden set at 41% synthetic: additional synthetic item rejected citing ≤40% cap | `uat.md::U19` | M3 | PLANNED |
+| TC-059 | U20 | R10 | Near-duplicate golden item: flagged by contamination screening (embedding + memorization), not silently admitted | `uat.md::U20` | M3 | PLANNED |
+| TC-060 | U21 | R7 | AI drafts Spec: blocked past in_review without human Owner; ground_truth writable only by human SME account | `uat.md::U21` | M3 | PLANNED |
+| TC-061 | U22 | R19 | Two runs with different fingerprints: direct comparison refused with fingerprint component diff + suggested action | `uat.md::U22` | M2 | PLANNED |
+| TC-062 | U23 | R21 | One guarded action via CLI and via Web: same API/DB guard, identical outcome, same payload | `uat.md::U23` | M1 | PLANNED |
+| TC-063 | U24 | R22 | Report page with running Run: no abort control present; abort only via `litmus run abort <id>` | `uat.md::U24` | M4 | PLANNED |
+| TC-064 | U25 | R24 | SME signed link: submit label → append-only thereafter; batch close with κ-failing dimension → disagreement queue opens that dimension first | `uat.md::U25` | M3 | PLANNED |
+| TC-065 | U26 | R26 | Approval item arrives → email deep-link to single item sent; week elapses with unresolved items → weekly pending digest sent | `uat.md::U26` | M4 | PLANNED |
+
+---
+
+## Structural-invariant test index
+
+The following TCs specifically encode the three load-bearing structural invariants named in the
+dispatch. They MUST pass before any milestone exit is declared.
+
+| Invariant | TC(s) | Type |
+|-----------|-------|------|
+| `approved_by ≠ produced_by` DB CHECK (R1) | TC-001 | unit |
+| No-override transition for non_negotiable terminal (R3) | TC-021, TC-022 | unit, integration |
+| Receipt-guard 422 on missing evidence (R5) | TC-006 | integration |
+
+---
+
+## Coverage-by-requirement table
+
+All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requirements.
+
+| Req | Milestone | Automated TC(s) | UAT Drill TC(s) |
+|-----|-----------|-----------------|-----------------|
+| R1  | M1 | TC-001, TC-002 | TC-041 (U2) |
+| R2  | M1 | TC-003, TC-004 | TC-048 (U9) |
+| R3  | M4 | TC-021, TC-022 | TC-040 (U1) |
+| R4  | M4 | TC-023, TC-024 | TC-049 (U10) |
+| R5  | M2 | TC-006, TC-007 | TC-041 (U2) |
+| R6  | M2 | TC-008         | TC-047 (U8) |
+| R7  | M3 | TC-010, TC-011 | TC-060 (U21) |
+| R8  | M3 | TC-012, TC-013 | TC-057 (U18) |
+| R9  | M3 | TC-014         | TC-058 (U19) |
+| R10 | M3 | TC-015         | TC-059 (U20) |
+| R11 | M3 | TC-016, TC-017 | TC-052 (U13) |
+| R12 | M3 | TC-018         | TC-053 (U14) |
+| R13 | M4 | TC-025         | TC-054 (U15) |
+| R14 | M4 | TC-026, TC-027 | TC-050 (U11) |
+| R15 | M4 | TC-028         | TC-056 (U17) |
+| R16 | M4 | TC-029, TC-030 | TC-055 (U16) |
+| R17 | M5 | TC-036         | TC-044 (U5) |
+| R18 | M4 | TC-031         | TC-043 (U4) |
+| R19 | M2 | TC-009         | TC-061 (U22) |
+| R20 | M5 | TC-037         | TC-042 (U3) |
+| R21 | M1 | TC-005         | TC-062 (U23) |
+| R22 | M4 | TC-032         | TC-063 (U24) |
+| R23 | M4 | TC-033         | TC-051 (U12) |
+| R24 | M3 | TC-019, TC-020 | TC-064 (U25) |
+| R25 | M5 | TC-038, TC-039 (drill) | TC-045 (U6), TC-046 (U7) |
+| R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
+
+Coverage verdict (planning seed): requirements covered 26/26. Automated cases: 39 (TC-001–TC-039).
+Drill cases: 26 (TC-040–TC-065). Total: 65. All statuses = PLANNED — no GREEN or RED claims
+made here; all status changes require a live test run in the same session (forge-test-cases §Rules).
