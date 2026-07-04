@@ -91,6 +91,50 @@ def db_engine(migrated_db_url: str) -> sa.Engine:
     engine.dispose()
 
 
+@pytest.fixture(scope="module")
+def m1_baseline_db_url(pg_url: str) -> str:
+    """Create a separate side-database upgraded to exactly revision 0001 (M1 baseline).
+
+    D-B4 (conductor ruling 2026-07-04): the DDL ownership assertion must pin to the
+    M1 baseline revision, not head.  When downstream migrations (M3+) add golden_set,
+    golden_item etc., upgrading to head would make the "downstream tables absent" check
+    fail even though M1's single-creator contract is still satisfied.  Running the
+    introspection against a database stopped at 0001 keeps the assertion correct forever.
+    """
+    # Create a fresh database within the same ephemeral PG container.
+    # Must use AUTOCOMMIT — CREATE DATABASE cannot run inside a transaction.
+    admin_engine = create_engine(pg_url)
+    baseline_db = "m1_baseline_test"
+    with admin_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        conn.execute(text(f"CREATE DATABASE {baseline_db}"))  # noqa: S608
+    admin_engine.dispose()
+
+    # Replace the database name in the URL (last path segment).
+    baseline_url = pg_url.rsplit("/", 1)[0] + f"/{baseline_db}"
+
+    env = {**os.environ, "DATABASE_URL": baseline_url}
+    result = subprocess.run(
+        ["uv", "run", "alembic", "upgrade", "0001"],
+        cwd=LITMUS_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"alembic upgrade 0001 failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
+        )
+    return baseline_url
+
+
+@pytest.fixture(scope="module")
+def m1_baseline_engine(m1_baseline_db_url: str) -> sa.Engine:
+    """Engine connected to the M1-baseline-only side-database (revision 0001, not head)."""
+    engine = create_engine(m1_baseline_db_url)
+    yield engine
+    engine.dispose()
+
+
 # ---------------------------------------------------------------------------
 # Test A — TC-001 (TC-R1-a): same-person approval rejected by DB CHECK
 # ---------------------------------------------------------------------------
@@ -137,14 +181,23 @@ def test_same_person_approval_db_rejected(db_engine: sa.Engine) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_m1_tables_present_and_downstream_tables_absent(db_engine: sa.Engine) -> None:
+def test_m1_tables_present_and_downstream_tables_absent(
+    m1_baseline_engine: sa.Engine,
+) -> None:
     """Baseline migration (0001_baseline.py) must create exactly the 14 M1-owned
     tables and MUST NOT create downstream-owned tables (golden_set, golden_item,
     judge_calibration, event).
 
     Enforces the DDL ownership map from m1-foundations.md §"DDL table ownership map".
+
+    D-B4 (conductor ruling 2026-07-04): introspection runs against a side-database
+    upgraded to revision 0001 only, NOT head.  Pinning to 0001 keeps the assertion
+    stable once M3+ migrations add golden_set/golden_item — those migrations satisfy
+    the single-creator contract (they are the designated creators) so the M1 baseline
+    check must not see them.  Assertions are unchanged; only the revision scope is
+    narrowed.
     """
-    inspector: Inspector = inspect(db_engine)
+    inspector: Inspector = inspect(m1_baseline_engine)
     actual: set[str] = set(inspector.get_table_names())
 
     missing_m1 = M1_OWNED_TABLES - actual
