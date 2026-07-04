@@ -1,24 +1,29 @@
-"""Integration tests — SME label form: signed-capability access (M3-T07r, RED).
+"""Integration tests — SME label form: signed-capability access (M3-T07r, GREEN)
++ append-only submit (M3-T08r, RED).
 
-TC-M3-15 (R24, capability signature):
+TC-M3-15 (R24, capability signature — M3-T07r, GREEN):
   - valid signed capability URL → HTTP 200 + <form> + rubric side-panel markup
   - tampered HMAC signature → 403, no form rendered
   - expired token (ttl=0) → 403, no form rendered
   - rendered view structurally omits co-annotator label fields (blind boundary)
 
-TC-013 (R8, blind dispatch at HTTP boundary):
+TC-013 (R8, blind dispatch at HTTP boundary — GREEN):
   - annotator A's HTTP response contains no annotator B identity or labels
     (structurally absent, not null — asserted at the HTTP layer)
 
-RED anchor: importing from litmus.web.capability + litmus.web.label_form raises
-  ModuleNotFoundError: No module named 'litmus.web'
-until M3-T07 creates src/litmus/web/capability.py and src/litmus/web/label_form.py.
-pytest will report a collection error for this entire module — all 5 tests RED.
+TC-M3-16 (R24, append-only submit — M3-T08r, RED):
+  - pre-submit draft save and overwrite allowed (form-side undo)
+  - POST /label/{token}/submit → append-only; PATCH after submit rejected
+  - same capability link resumes draft progress after session interruption
+  - κ not computed during active labeling (batch-boundary-only, not live)
 
-Requirements: R24 (signed link, blind/dual server-controlled); R8 (blind).
-Source: spec-delta.md §R24 §R8; design.md §"CLI command map" (dataset label --assign),
-  §"Affected components" (web/ label form); m3-labelform-core.md §M3-T07r.
-Author: test-engineer, M3-T07r, 2026-07-04.
+RED anchor (M3-T07r — resolved): litmus.web.* exists since M3-T07; those 5 tests GREEN.
+RED anchor (M3-T08r): POST /label/{token}/submit and PATCH /label/{token} absent
+until M3-T08. Four M3-T08r tests fail for the right reason (404/405, not import err).
+
+Requirements: R24 (signed link, append-only, blind/dual server-controlled); R8 (blind).
+Source: spec-delta.md §R24 §R8; design.md §8.5; m3-labelform-core.md §M3-T07r §M3-T08r.
+Author: test-engineer, M3-T07r 2026-07-04, M3-T08r 2026-07-04.
 """
 
 from __future__ import annotations
@@ -33,7 +38,9 @@ from fastapi.testclient import TestClient
 # pytest reports a collection error for this module; $? != 0 confirms RED.
 # ---------------------------------------------------------------------------
 from litmus.web.capability import sign  # RED anchor: litmus.web.capability absent
-from litmus.web.label_form import router as label_form_router  # noqa: F401  # RED anchor: litmus.web.label_form absent
+from litmus.web.label_form import (
+    router as label_form_router,  # noqa: F401  # RED anchor: litmus.web.label_form absent
+)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -209,3 +216,157 @@ def test_blind_annotation_server_does_not_expose_other_labels(
         assert b_pattern not in body, (
             f"Co-annotator B data leaked into annotator A's label form: '{b_pattern}' found"
         )
+
+
+# ---------------------------------------------------------------------------
+# M3-T08r — TC-M3-16: pre-submit edit + append-only submit (R24)
+# ---------------------------------------------------------------------------
+#
+# Scenarios (spec-delta.md §R24, spec §8.5; m3-labelform-core.md §M3-T08r):
+#   1. pre-submit revision allowed (form-side undo)
+#   2. post-submit append-only (correction = new round, no UPDATE path)
+#   3. interrupted-session resume via same capability link
+#   4. batch-boundary κ only — no live κ during labeling
+#
+# RED anchor: PATCH /label/{token} and POST /label/{token}/submit absent until
+# M3-T08. All four tests fail for the right reason (405/404 on missing routes).
+# litmus.web.* exists (M3-T07 done), so failure is NOT an import error.
+# ---------------------------------------------------------------------------
+
+_DRAFT_ITEM_ID = "item-draft-01"  # item fixture for M3-T08r draft/submit tests
+_DRAFT_INITIAL: dict[str, str] = {
+    "item_id": _DRAFT_ITEM_ID,
+    "verdict": "PASS",
+    "reason": "initial draft answer",
+}
+_DRAFT_EDIT: dict[str, str] = {
+    "item_id": _DRAFT_ITEM_ID,
+    "verdict": "FAIL",
+    "reason": "revised — form-side undo",
+}
+_DRAFT_SUBMIT: dict[str, str] = {
+    "item_id": _DRAFT_ITEM_ID,
+    "verdict": "PASS",
+    "reason": "final submitted answer",
+}
+
+
+def test_pre_submit_edit_allowed(
+    label_client: TestClient,
+    valid_token: str,
+) -> None:
+    """R24 (TC-M3-16): draft label can be saved and overwritten before final submit.
+
+    Spec §8.5 — 送出前上一題可改 (form-side undo permitted before submit).
+    PATCH /label/{token} MUST accept draft-save payloads and allow the
+    verdict/reason to be overwritten by a subsequent PATCH before submit.
+    """
+    # Save initial draft answer
+    r1 = label_client.patch(f"/label/{valid_token}", json=_DRAFT_INITIAL)
+    assert r1.status_code in (200, 204), (
+        f"Draft save before submit must succeed (200/204); got {r1.status_code}"
+    )
+
+    # Overwrite the draft (form-side undo: change verdict to FAIL)
+    r2 = label_client.patch(f"/label/{valid_token}", json=_DRAFT_EDIT)
+    assert r2.status_code in (200, 204), (
+        f"Pre-submit draft overwrite must succeed (200/204); got {r2.status_code}"
+    )
+
+    # GET must still render the form after a draft edit (resume-safe)
+    r3 = label_client.get(f"/label/{valid_token}")
+    assert r3.status_code == 200, (
+        "Form must remain accessible via GET after a pre-submit draft edit"
+    )
+
+
+def test_submitted_label_is_append_only(
+    label_client: TestClient,
+    valid_token: str,
+) -> None:
+    """R24 (TC-M3-16): after submit the annotation is append-only; no UPDATE path.
+
+    Spec §8.5 — 送出後 append-only; 更正走新一輪 (correction = new round).
+    1. POST /label/{token}/submit writes the annotation and succeeds (2xx or PRG).
+    2. A subsequent PATCH (in-place mutation) MUST be rejected (409/422/403).
+    3. The form via GET remains accessible (read-only view) after submit.
+    """
+    # Step 1: final submit
+    r_submit = label_client.post(
+        f"/label/{valid_token}/submit", json=_DRAFT_SUBMIT
+    )
+    assert r_submit.status_code in (200, 201, 302), (
+        "POST /submit must succeed (2xx or PRG redirect); "
+        f"got {r_submit.status_code}"
+    )
+
+    # Step 2: attempt in-place mutation after submit — must be rejected
+    mutate_payload = {
+        "item_id": _DRAFT_ITEM_ID,
+        "verdict": "FAIL",
+        "reason": "unauthorized update attempt",
+    }
+    r_mutate = label_client.patch(f"/label/{valid_token}", json=mutate_payload)
+    assert r_mutate.status_code in (409, 422, 403), (
+        "In-place mutation of submitted annotation must be rejected "
+        f"(409/422/403); got {r_mutate.status_code}"
+    )
+
+    # Step 3: form must remain accessible (submitted state, read-only view)
+    r_form = label_client.get(f"/label/{valid_token}")
+    assert r_form.status_code == 200, (
+        "GET form must remain accessible after submit (read-only view)"
+    )
+
+
+def test_interrupted_session_resume_via_capability_link(
+    label_client: TestClient,
+    valid_token: str,
+) -> None:
+    """R24 (TC-M3-16): same capability link resumes draft progress after interruption.
+
+    If an SME closes their browser mid-labeling, re-opening the same signed link
+    MUST restore draft progress so no work is lost (spec §8.5 resume semantics).
+    """
+    # Save draft progress (simulates partial labeling before browser close)
+    r_save = label_client.patch(f"/label/{valid_token}", json=_DRAFT_INITIAL)
+    assert r_save.status_code in (200, 204), (
+        "Draft save must succeed to enable interrupted-session resume; "
+        f"got {r_save.status_code}"
+    )
+
+    # Simulate session resume: fresh GET on the same signed link must succeed
+    r_resume = label_client.get(f"/label/{valid_token}")
+    assert r_resume.status_code == 200, (
+        "Same capability link MUST serve the form again after interruption "
+        "(resume via same link)"
+    )
+    # Form must expose saved draft state (not an empty/reset form)
+    body = r_resume.text
+    assert _DRAFT_ITEM_ID in body or _DRAFT_INITIAL["verdict"] in body, (
+        "Resumed form must include saved draft state (not a blank form)"
+    )
+
+
+def test_kappa_not_computed_during_active_labeling(
+    label_client: TestClient,
+    valid_token: str,
+) -> None:
+    """R24 (TC-M3-16): κ is batch-boundary-only; not live-computed during labeling.
+
+    Spec §8.5 + R8: κ MUST only be computed at batch close. During active
+    labeling the kappa endpoint MUST return kappa=null with an explanatory
+    reason, not a live-computed float.
+    """
+    kappa_resp = label_client.get(f"/label/{valid_token}/kappa")
+    assert kappa_resp.status_code == 200, (
+        "GET /label/{token}/kappa must respond during active labeling; "
+        f"got {kappa_resp.status_code}"
+    )
+    data = kappa_resp.json()
+    assert data.get("kappa") is None, (
+        "κ MUST be null during active labeling (batch-boundary-only, never live)"
+    )
+    assert data.get("reason") is not None, (
+        "Response MUST include a reason explaining why κ is not yet computed"
+    )
