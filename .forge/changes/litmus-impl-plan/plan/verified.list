@@ -89,3 +89,9 @@ cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_a
 
 # M4-T06
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_dual_sign_override.py -q && uv run ruff check src && uv run mypy src/litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_db_constraints.py -q
+
+# M4-T07
+cd litmus && uv run pytest tests/integration/test_smoke_layering.py -q && uv run ruff check src/litmus/runner/scheduler.py src/litmus/api/services/regression.py
+
+# M4-T08
+cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_canary.py -q && uv run ruff check src/litmus/api/services/canary.py src/litmus/workers/canary_worker.py
