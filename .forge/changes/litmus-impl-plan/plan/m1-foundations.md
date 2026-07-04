@@ -56,11 +56,11 @@ All tasks `skippable=false` (foundation; every downstream milestone consumes the
   <done>R1 scenarios pass (CHECK rejects same-person approval; all M1-owned tables present, downstream tables absent; 1-person → separation_of_duties:false); append verify to plan/verified.list; commit `feat(db): baseline schema + duty-separation constraint (M1-T02)`.</done>
 </task>
 
-<task id="M1-T03r" status="pending" files="tests/unit/test_standard_version_sm.py NEW" test-first="true" budget="~2k" skippable="false">
+<task id="M1-T03r" status="pending" files="tests/unit/statemachine/test_standard_version_sm.py NEW" test-first="true" budget="~2k" skippable="false">
   <objective>Author failing (RED) unit tests proving R2: the StandardVersion state machine allows only §4.1 transitions, rejects skips (approved_direction→published), and computes guards from system inputs (κ, judge P/R, n) — never a human-asserted flag.</objective>
   <context>R2; source spec §4.1 graph (draft→in_review→approved_direction→calibrating→baselined→published→superseded|retired, plus in_review→draft, calibrating→approved_direction); spec-delta R2 scenarios; register TC-R2-a, TC-R2-b. Assigned: test-engineer.</context>
   <steps>1. Parametrize the full legal-transition set → allowed. 2. Test skip approved_direction→published → IllegalTransition raised, state unchanged. 3. Test calibrating→baselined with κ=0.7 → guard fails (κ<0.8), stays calibrating. 4. Test the guard reads a supplied κ/P-R/n, not a caller-passed "ok" boolean. 5. Confirm all FAIL now (no state machine yet).</steps>
-  <verify>cd litmus && uv run pytest tests/unit/test_standard_version_sm.py -q</verify>
+  <verify>cd litmus && uv run pytest tests/unit/statemachine/test_standard_version_sm.py -q</verify>
   <done>Command exits non-zero (RED) — do NOT append to verified.list; M1-T03 greens and appends. Commit `test(statemachine): RED StandardVersion lifecycle guards (M1-T03r)`.</done>
 </task>
 
@@ -68,6 +68,6 @@ All tasks `skippable=false` (foundation; every downstream milestone consumes the
   <objective>Implement the pure-domain StandardVersion state machine (§4.1) whose guards are computed from system inputs, greening the R2 RED tests: illegal transitions raise and κ<0.8 blocks calibrating→baselined.</objective>
   <context>R2; source spec §4.1; design.md §"Proposed source tree" (statemachine/standard_version_sm.py, domain/); TC-R2-a/b. No DB dependency (skip is impossible by construction). Greens M1-T03r.</context>
   <steps>1. `domain/__init__.py`: StandardVersion state Enum + minimal entity. 2. `standard_version_sm.py`: encode the §4.1 transition table as data. 3. `transition(state, event, guards)` raises `IllegalTransition` on any edge not in the table. 4. Guard functions take computed κ / judge P-R / sample-n values and gate calibrating→baselined (κ≥0.8 etc.); reject a bare human "approved" flag. 5. Types on all signatures (mypy strict). 6. Run M1-T03r to GREEN.</steps>
-  <verify>cd litmus && uv run pytest tests/unit/test_standard_version_sm.py -q && uv run ruff check src/litmus/statemachine src/litmus/domain && uv run mypy src/litmus/statemachine</verify>
+  <verify>cd litmus && uv run pytest tests/unit/statemachine/test_standard_version_sm.py -q && uv run ruff check src/litmus/statemachine src/litmus/domain && uv run mypy src/litmus/statemachine</verify>
   <done>R2 scenarios pass (skip rejected; κ<0.8 blocks promotion); append verify to plan/verified.list; commit `feat(statemachine): StandardVersion lifecycle guards (M1-T03)`.</done>
 </task>

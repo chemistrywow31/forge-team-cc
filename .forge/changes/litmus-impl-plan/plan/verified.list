@@ -5,3 +5,6 @@ cd litmus && uv sync && uv run pytest tests/test_smoke.py -q && uv run ruff chec
 
 # M1-T02
 cd litmus && uv run pytest tests/integration/test_db_constraints.py -q && uv run ruff check src/litmus/db
+
+# M1-T03
+cd litmus && uv run pytest tests/unit/statemachine/test_standard_version_sm.py -q && uv run ruff check src/litmus/statemachine src/litmus/domain && uv run mypy src/litmus/statemachine
