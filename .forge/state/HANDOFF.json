@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M5-T06r (test-engineer)",
+  "current_task": "M5-T09 (drills, implementer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -411,6 +411,30 @@
       "verify": "cd litmus && uv run pytest tests/integration/test_standard_overview.py -q && uv run ruff check src/litmus/api/services/guard_checks.py src/litmus/api/routers/standards.py",
       "verify_exit": 0,
       "exits": "9/9 passed / ruff All checks passed / mypy Success 85 files / test_db_constraints 3 passed"
+    },
+    {
+      "id": "M5-T06",
+      "desc": "audit tab + QA sampling action (R20, §8.3(5), §2.3): audit_view.py + audit_tab.html + routers/audit.py GET /audit/tab + POST /audit/sampling",
+      "commit": "3b51aab",
+      "verify": "cd litmus && uv run pytest tests/integration/test_audit_tab.py -q && uv run ruff check src/litmus/api/services/audit_view.py src/litmus/api/routers/audit.py",
+      "verify_exit": 0,
+      "exits": "11/11 passed / ruff All checks passed / mypy Success 86 files / test_db_constraints 3 passed"
+    },
+    {
+      "id": "M5-T07",
+      "desc": "diff + verdict triple-encoding components (R25/DoD6): diff.html (<ins>/<del>+prefix+icon, unified AT default, jump-to-next-change accesskey), verdict.html (text+icon+▼+delta), a11y.css, diff-nav.js; axe-playwright-python+playwright added",
+      "commit": "6c7c8a7",
+      "verify": "cd litmus && uv run pytest tests/a11y/test_diff_verdict_a11y.py -q",
+      "verify_exit": 0,
+      "exits": "7/7 passed / ruff All checks passed / mypy Success 86 files / test_db_constraints 3 passed"
+    },
+    {
+      "id": "M5-T08",
+      "desc": "aria-live=polite status region + full-page PRG approval-form macro + htmx swap focus-landing (R25/DoD6): live_region.html, prg_form.html, focus-landing.js; TC-R25-3..4 GREEN",
+      "commit": "4f04a2e",
+      "verify": "cd litmus && uv run pytest tests/a11y/test_live_prg_a11y.py -q",
+      "verify_exit": 0,
+      "exits": "6/6 passed / ruff All checks passed / mypy Success 86 files / test_db_constraints 3 passed"
     }
   ],
   "gate_log": [
