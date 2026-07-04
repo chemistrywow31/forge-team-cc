@@ -115,3 +115,20 @@
   verifier (stdlib-only script), R25 axe machine oracles green; DoD 6/7 human drills authored
   (docs/acceptance/dod6/7) — execution deferred to UAT gate by design. Compose acceptance-env
   smoke re-passed at M5-T10 (api/worker/pg Up, BC6 startup check enforced).
+
+## Verify phase — code-reviewer verdict (acc93073, fresh opus dispatch): NEEDS_WORK
+Verified R1/R3/R4/R5/R13/R14 enforcing code sound; BC1/2/5/7/8 upheld; no smuggled hunks.
+Findings: (1) HIGH R17 fail-open sentinel (standard_version_sm.py:43,60,87-89) — fail-closed
+required; (2) MED R20 hash-formula divergence dual_sign.py:90-91 vs hashchain.py:23 — false
+tamper on override records; (3) MED publish/replay/baseline CLI+API stubs → R17/R19 (and
+R11/R12/R15/R16 surfaces) not end-to-end triggerable, scope ruling needed; (4) MED R6 ORM-layer
+guard OK today, DB trigger backstop recommended; (5) test-amendment sign-off missing from change
+folder. Mechanical: collapse duplicate hash modules; wire audit export CLI to DB range query.
+
+## Verify phase — re-review iteration 2 (a5b32128): SHIP
+All five findings closed with evidence (F1 sentinel gone + A5 4/4 conditions; F2 single hash
+formula grep-verified; F3 A1(a-d) wired to real services; F4 trigger + linear migration chain;
+F5 amendments.md sign-offs). Low note: export.py now imports hashchain — R20 independence
+preserved via bundle-embedded chain_formula; record at living-spec merge. SHIP condition
+(DB-backed suites via external oracle) satisfied by conductor full-suite run 2026-07-05:
+275 passed, exit 0. Fix commits: 7f2f9a7, bc0df78, 15a182c, 6f102a0, 045c86d.

@@ -2,13 +2,13 @@
   "change": "litmus-impl-plan",
   "lane": "large",
   "lane_reason": "Full implementation planning package for a 10-week MVP system (Litmus); multi-milestone, >1d",
-  "phase": "verify",
+  "phase": "verify-complete",
   "source_spec": "/Users/wow/wrk/side_proj/t-team/litmus-system-spec.md",
   "project_root": "litmus/",
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "code-reviewer full-diff-vs-spec (fresh dispatch)",
+  "current_task": null,
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -489,7 +489,16 @@
       "note": "Q3 axe e2e promotion + Q4 build-by-this-team ruled just prior"
     }
   ],
-  "pending_gate": null,
+  "pending_gate": {
+    "type": "UAT",
+    "artifacts": [
+      ".forge/changes/litmus-impl-plan/uat.md",
+      "litmus/docs/acceptance/dod6-keyboard-drill.md",
+      "litmus/docs/acceptance/dod7-screenreader-drill.md"
+    ],
+    "legal_verbs": "/gate approve | revise | reject | guide | cloud | abort | ship | hold",
+    "note": "code-review iter2 SHIP + full suite 275 passed; human executes UAT backbone U1-U7 (DoD 1-7), riskiest first"
+  },
   "approved_gate_archive": {
     "type": "plan",
     "artifacts": [
@@ -516,7 +525,29 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "code-reviewer reviews full litmus/ diff vs spec-delta (Fix-First triage); NEEDS_WORK -> back to build; SHIP -> UAT gate",
+  "fix1_done": {
+    "desc": "fail-closed replay gate sentinel removed per A5",
+    "commit": "7f2f9a7",
+    "exits": "36 passed / ruff:0 / mypy 86 files"
+  },
+  "fix2_done": {
+    "desc": "single canonical hash formula + collapsed export.py duplicates + wired CLI audit export to DB",
+    "commit": "bc0df78",
+    "exits": "28 passed / ruff:0 / mypy 86 files",
+    "round_trip_demo": "/tmp/dual_sign_roundtrip.py -> standalone_verify ok=True CLEAN"
+  },
+  "fix3_done": {
+    "desc": "wire publish/replay/baseline end-to-end per A1",
+    "commit": "15a182c",
+    "exits": "133 passed / ruff:0 / mypy 86 files",
+    "demo": "POST /replay->report_id persisted; POST /standards/{id}/publish->published; GET /baseline/{fp}->found=True; GET /baseline/unknown/verify->compare_fingerprints refusal; litmus replay --window 30d->replay_report_id=<uuid>"
+  },
+  "fix4_done": {
+    "desc": "R6 voided-receipt DB trigger backstop (m2t06b migration, BEFORE INSERT on approval)",
+    "commit": "045c86d",
+    "exits": "1 passed / 4 passed / ruff:0 / mypy:0"
+  },
+  "next_action": "await /gate at UAT; on ship -> ship-and-learn (merge living specs, archive, retro-analyst)",
   "blockers": [
     {
       "task": "M3-T01 (RESOLVED — D-B4 + debugger H1 fix)",
