@@ -16,6 +16,8 @@ src/litmus/statemachine/standard_version_sm.py.  The correct failure reason is:
 """
 from __future__ import annotations
 
+import uuid
+
 import pytest
 
 from litmus.statemachine.standard_version_sm import (
@@ -41,7 +43,13 @@ _LEGAL: list[tuple[StandardVersionState, StandardVersionState, GuardInputs]] = [
         StandardVersionState.baselined,
         GuardInputs(kappa=0.85, judge_precision=0.9, judge_recall=0.9, sample_n=150),
     ),
-    (StandardVersionState.baselined, StandardVersionState.published, GuardInputs()),
+    (
+        StandardVersionState.baselined,
+        StandardVersionState.published,
+        # Explicit replay_report_id: spine-walk test (subject is legal-edge coverage,
+        # not the replay gate — supplying a valid id is legitimate setup per A5 cond.4).
+        GuardInputs(replay_report_id=uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
+    ),
     (StandardVersionState.published, StandardVersionState.superseded, GuardInputs()),
     (StandardVersionState.published, StandardVersionState.retired, GuardInputs()),
     # return edges (§4.1 explicitly lists these)
@@ -187,6 +195,27 @@ def test_guard_inputs_are_computed_values_not_boolean_flag() -> None:
 
 
 # ---------------------------------------------------------------------------
+# A5 (FIX-1): fail-closed replay gate — bare GuardInputs() must block publish
+# ---------------------------------------------------------------------------
+
+
+def test_bare_guard_inputs_blocks_baselined_to_published() -> None:
+    """A5 cond.3: GuardInputs() with no replay field raises GuardFailed on baselined→published.
+
+    This is the positive proof that the gate is fail-closed: any caller that omits
+    replay_report_id is denied by default, not bypassed.  (A5, R17.)
+    """
+    from litmus.statemachine.standard_version_sm import GuardFailed  # noqa: PLC0415
+
+    with pytest.raises(GuardFailed):
+        transition(
+            StandardVersionState.baselined,
+            StandardVersionState.published,
+            GuardInputs(),  # no replay_report_id supplied — fail-closed default
+        )
+
+
+# ---------------------------------------------------------------------------
 # TC-M3-13, TC-M3-14 (R7 SM arm): actor/role guard on in_review → approved_direction
 #
 # RED: all three tests fail with ModuleNotFoundError on litmus.domain.actor
@@ -219,7 +248,7 @@ def test_ai_draft_blocked_past_in_review_without_human() -> None:
 
 
 def test_service_actor_blocked_past_in_review() -> None:
-    """TC-M3-13 (R7 SM arm, service variant): service account CANNOT advance in_review → approved_direction.
+    """TC-M3-13 (R7 SM arm, service variant): service account cannot advance past in_review (R7).
 
     Same guard as the AI variant; service-account tokens must be rejected identically.
 

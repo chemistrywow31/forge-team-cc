@@ -32,17 +32,6 @@ class IllegalActor(Exception):
     """Raised when the supplied actor lacks the required kind/role for a transition (R7)."""
 
 
-# Sentinel: replay_report_id was not supplied by the caller.
-# GuardInputs() uses this as the default so that pre-M5-T03 call sites
-# (e.g. unit tests written before the replay guard existed) are not broken.
-# Production and integration callers MUST pass replay_report_id explicitly:
-#   replay_report_id=None     → no report exists yet → GuardFailed
-#   replay_report_id=<uuid>   → report exists        → guard passes
-# The sentinel is detected by identity (``is``), not equality, so a caller
-# passing a UUID that happens to equal _REPLAY_ID_UNSET still triggers the guard.
-_REPLAY_ID_UNSET: uuid.UUID = uuid.UUID("00000000-0000-0000-0000-000000000000")
-
-
 @dataclass(frozen=True)
 class GuardInputs:
     """Computed system inputs for transition guards.
@@ -51,13 +40,17 @@ class GuardInputs:
     GuardFailed if the required field is None or below threshold.
     There is intentionally no 'guard_ok' or 'approved' field — callers
     supply measured values; the state machine decides acceptance (R2).
+
+    replay_report_id defaults to None (fail-closed): the baselined→published
+    guard raises GuardFailed unless the caller explicitly supplies a persisted
+    report id.  None means no report exists yet; a UUID means it does.
     """
 
     kappa: float | None = None
     judge_precision: float | None = None
     judge_recall: float | None = None
     sample_n: int | None = None
-    replay_report_id: uuid.UUID | None = _REPLAY_ID_UNSET
+    replay_report_id: uuid.UUID | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -77,16 +70,13 @@ def _require_replay_report(inputs: GuardInputs) -> None:
     A StandardVersion cannot publish until run_replay has been called and a
     ReplayReportRecord persisted for that version (system-computed, never asserted
     by a human — R2).  The caller supplies the persisted report id in
-    GuardInputs.replay_report_id; None means no report exists yet.
+    GuardInputs.replay_report_id:
+        replay_report_id=None    → no report exists yet → GuardFailed (default)
+        replay_report_id=<uuid>  → report exists        → guard passes
 
-    Guard is bypassed when replay_report_id is the sentinel _REPLAY_ID_UNSET
-    (the default), which signals that the caller pre-dates M5-T03 and does not
-    carry replay context.  Callers that are aware of the guard MUST pass
-    replay_report_id=None (block) or replay_report_id=<uuid> (allow).
+    Guard is fail-closed: the default (None) denies unless a real report id is
+    explicitly supplied (A5).
     """
-    if inputs.replay_report_id is _REPLAY_ID_UNSET:
-        # Caller is pre-M5-T03 and does not supply replay context; bypass guard.
-        return
     if inputs.replay_report_id is None:
         raise GuardFailed(
             "baselined→published requires a completed impact replay report (R17); "
