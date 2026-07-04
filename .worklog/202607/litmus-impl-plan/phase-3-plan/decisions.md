@@ -63,3 +63,26 @@ Run-report skeleton are §8.3-8.4 "隨閘門並行" — concurrent *scope* with 
 serving) serializes actual build; ordered after the stats core so the report renders real verdicts.
 Alternative rejected: deferring golden/label to M4 — contradicts the spec's non-deferral and leaves M4
 regression un-scoreable. Evidence: references — source spec §9.5 W5–6/W7–8; CLAUDE.md wave=1.
+
+## D-P3-8 — (conductor, post-review) DDL single-creator ownership, option (a) with no-orphan amendment
+plan-checker iteration 1 found double-CREATE defects (findings: dim7). Adopted option (a): each table
+has exactly one creating migration; M1 baseline keeps the 14 tables M1/M2 consume — including
+spec_dimension/rubric/changeset, which the literal fix list would have orphaned (no other creator;
+m4b consumes changeset). golden_set/golden_item→M3-T01, judge_calibration→M3-T02, annotation/batch→
+M3-T04, assignment→M3-T05, event→M4-T12. Alternative rejected: option (b) M1-creates-all —
+concentrates M3/M4 schema knowledge in M1 and makes later milestones ALTER-only, hostile to
+incremental review. Evidence: findings — plan-checker iteration 1 fix 1; P3.7 deviation; iteration 2
+ruling SOUND.
+
+## D-P3-9 — (conductor, post-review) Canonical path root = src/litmus/... (litmus-root-relative)
+plan-checker ruled the split convention a dim3 defect; canonical form follows design.md tree and
+progress-management §1: files= paths relative to litmus/ (src/litmus/..., tests/..., docs/...),
+verify commands prefixed cd litmus &&. All M1/M2/M4 files normalized (P3.7 F3), grep-verified zero
+residuals (iteration 2). Evidence: findings — iteration 1 seam (a); iteration 2 F3.
+
+## D-P3-10 — (conductor, recommendation for plan gate) R25 automated oracle promotion
+test-cases.md marks TC-038/039 (a11y) drill-only; m5d-a11y independently planned axe-core
+(axe-playwright-python) machine oracles PLUS human drills for DoD 6/7. Recommendation to owner at the
+plan gate: promote TC-038/039 to e2e (axe as build-phase oracle) while keeping U6/U7 human drills as
+the acceptance authority — machine catches regressions cheaply, human drill remains the DoD 6/7
+verdict. Evidence: findings — P3.6 owner question; P3.5b a11y approach.

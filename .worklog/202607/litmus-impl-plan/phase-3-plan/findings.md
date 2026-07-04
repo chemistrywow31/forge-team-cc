@@ -86,3 +86,26 @@ correctly supplies M2's tables, approval.status additive OK, but M1 over-creates
 inventory (e); M1-T06 down-scope (f); ≥15 verifies sampled, all conformant except the two named
 defects (g); coverage clean — no orphan, no double-owned (h).
 Checkpoint commit before fixes: 5f0cb81.
+
+## P3.7 fix application (a5ce6fb3, fresh dispatch, DONE_WITH_CONCERNS)
+
+14 plan files edited: F1 DDL single-creator (m1-foundations T02/T02r + ownership map, m4f event
+note, roadmap M1 exit line, m1-cli-api wording) — DEVIATION: only the 4 genuinely-duplicated
+tables (golden_set/golden_item→M3-T01, judge_calibration→M3-T02, event→M4-T12) left M1;
+spec_dimension/rubric/changeset STAY in M1 because no other migration creates them (m4b consumes
+changeset) — removing them would orphan, not de-duplicate; M1 owns 14 §DDL tables. F2: 14 RED
+done-lines stripped of verified.list append (12 M4 + 2 plan-01). F3: 12 files path-normalized to
+src/litmus/..., verify keeps cd litmus &&. F4: M1-T06 → pytest yaml.safe_load structural check,
+S4 resolved. F5: plan-01 M5 map refreshed to authored ranges. Nothing committed by agent;
+conductor commit follows. F1 deviation flagged for plan-checker iteration 2.
+
+## plan-checker iteration 2 (ab527a9c, fresh dispatch) — VERDICT: APPROVED, 8/8 PASS
+
+All five fixes grep-verified with evidence lines: single-creator DDL holds across all 10
+migrations (M1=14 tables incl. spec_dimension/rubric/changeset — deviation ruled SOUND, no other
+creator exists; golden_set/golden_item→M3-T01, judge_calibration→M3-T02, annotation/batch→M3-T04,
+assignment→M3-T05, event→M4-T12); all 41 RED done-lines exclude verified.list; zero litmus/-
+prefixed paths remain; M1-T06 oracle docker-free; plan-01 map exact. Regression: dim4 no R
+orphaned; dim5 M2/M4 consume only M1-owned tables, no forward refs. Checker's own caveat
+(EC-3): this is a model-judged verdict — binding oracles remain the human plan gate + build
+tests. Final plan stats: 28 files in plan/, 49 impl tasks + 41 RED pairs, M1–M5.
