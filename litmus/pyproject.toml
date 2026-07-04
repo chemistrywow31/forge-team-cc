@@ -1,0 +1,42 @@
+[project]
+name = "litmus"
+version = "0.1.0"
+description = "Litmus evaluation governance system"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.111",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
+    "pytest>=8.2",
+    "testcontainers[postgres]>=4.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.26,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = []
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src/litmus"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
