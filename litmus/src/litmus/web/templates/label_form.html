@@ -47,7 +47,8 @@
       </div>
 
       <!-- Label form — semantic, works without JS (BC3 progressive enhancement) -->
-      <form method="post">
+      <!-- PRG submit target (R25 baseline; R24 append-only enforced server-side) -->
+      <form method="post" action="/label/{{ token }}/submit">
         {% if view.items %}
           {% for item in view.items %}
           <fieldset class="item-card">

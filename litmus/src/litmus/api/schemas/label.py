@@ -44,3 +44,20 @@ class AnnotatorView(BaseModel):
 
     annotator_id: str
     items: list[ItemLabelView] = []
+
+
+class LabelDraftRequest(BaseModel):
+    """Draft label save / submit request body (R24, M3-T08).
+
+    Used for both PATCH /label/{token} (draft save / overwrite) and
+    POST /label/{token}/submit (final submit, append-only after).
+
+    Fields:
+        item_id: Stable identifier for the item being labelled.
+        verdict: Label verdict the annotator is assigning (PASS / FAIL / etc.).
+        reason:  Optional reasoning text; may be updated on pre-submit edit.
+    """
+
+    item_id: str
+    verdict: str
+    reason: str | None = None

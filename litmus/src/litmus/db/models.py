@@ -336,6 +336,38 @@ class AssignmentRecord(Base):
 
 
 # ---------------------------------------------------------------------------
+# M3-T08 model: label_draft (R24 append-only submit)
+# ---------------------------------------------------------------------------
+
+
+class LabelDraft(Base):
+    """Draft annotation for the SME label form (M3-T08, R24).
+
+    Enforces the append-only invariant at the app layer: once submitted=True
+    no in-place UPDATE is permitted (the PATCH route returns 409; new
+    corrections open a new round per spec §8.5).
+
+    scope:     Token scope string ("task:{golden_set_id}:{annotator_id}").
+               Plain string — no FK to golden_set so drafts can be created
+               before the golden set is DB-persisted in the session.
+    item_id:   Item identifier (plain string, no FK to golden_item; same reason).
+    verdict:   Label verdict last written before submit (PASS / FAIL / etc.).
+    reason:    Optional reasoning text.
+    submitted: True after POST /label/{token}/submit; immutable thereafter.
+    """
+
+    __tablename__ = "label_draft"
+    __table_args__ = (UniqueConstraint("scope", "item_id", name="uq_label_draft_scope_item"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    item_id: Mapped[str] = mapped_column(Text, nullable=False)
+    verdict: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    submitted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+
+
+# ---------------------------------------------------------------------------
 # M3-T02 model: judge_calibration (R11)
 # ---------------------------------------------------------------------------
 
