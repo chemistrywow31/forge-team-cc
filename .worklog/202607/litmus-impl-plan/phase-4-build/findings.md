@@ -32,3 +32,29 @@
 - B-8 M1 commits: 560e159(T01) 3dd4061(T02r) 88ecad1(T02) 9399503(T02r-fix) d99d471(T02-close)
   f616205(T03r) 7ceb0dd(T03) 353414d(T03-close+plan-fix) 09ba0e3(T04) 8eba3d9(T05r) 296cc5e(T05)
   435d6cf(T06) c82a42e(T07) e7c4c24(T08).
+
+## M2 band (W3–4) — completed 2026-07-04, 14/14 cumulative verifies green
+
+- B-9 M2-T01 closure appended verify to a WRONG new file (litmus/plan/verified.list) — second
+  path-drift incident; canonical-list full path now stated verbatim in every dispatch outputs
+  line. Repair 3c00c06.
+- B-10 Cumulative gate caught a REAL cross-task regression: M2-T03 adapters imported
+  anthropic/openai without declaring deps; M1-T01's whole-tree mypy verify line went RED at the
+  next stop. Fix c0f797b (deps declared, stale type-ignore dropped). Lesson: whole-tree verify
+  lines in early tasks act as tripwires for later tasks — by design, keep them.
+- B-11 Conductor display bug (self-inflicted): piping test-gate through tail/grep reported the
+  PIPE's exit as "gate exit" and masked a RED for several stops. Gate checks now run unpiped
+  with $? captured immediately.
+- B-12 M2 exit compose smoke exposed two latent defects test suites could not see (mocked/
+  ephemeral-DB tests bypass real process startup): uvicorn undeclared (api image had no server)
+  and no migration step in compose (worker crash-looped on missing task_queue). Fixed in
+  c6b37ac: uvicorn>=0.30 dep, alembic-upgrade startup chain, README builder fix, uv.lock
+  committed. Full-stack ps: api Up :8000, worker Up, postgres healthy. Lesson: milestone-exit
+  real-process smoke is non-negotiable; unit/integration green ≠ deployable.
+- B-13 R6 guard implemented at ORM mapper-event layer (models.py before_insert), not a DB
+  trigger — test TC-008 green, but "防線在 API/DB 層" reading is arguable. WATCH ITEM for the
+  M-band code-reviewer pass (verify phase): rule whether ORM-layer enforcement satisfies R6 or
+  needs a DB-level backstop.
+- B-14 M2 commits: 987818e(T01r) 07e21bd(T01) 3c00c06(T01-fix) 722cf3e(T02r) ff5c0ed+26cee75(T02)
+  633618b(T03r) df69760(T03) c0f797b(T03-fix) 275e4dd(T04r) 850891f(T04) 0746ddf(T05r)
+  af67a88+687aaee(T05) 4b4ac90(T06r) 0a66ac2(T06) c6b37ac(T04-infra-fix).

@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M2-T06r (test-engineer)",
+  "current_task": "M3-T01r (RED golden set schema, test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -148,6 +148,13 @@
       "verify_exit": 0
     },
     {
+      "id": "M2-T03-fix",
+      "desc": "declare anthropic/openai deps + drop stale type-ignore; cumulative gate exit 0",
+      "commit": "c0f797b",
+      "verify": "bash hooks/test-gate.sh </dev/null",
+      "verify_exit": 0
+    },
+    {
       "id": "M2-T04r",
       "desc": "RED SKIP LOCKED queue drain + compose worker (authored by test-engineer)",
       "commit": "already in M2-T03r task via prior session",
@@ -167,6 +174,21 @@
       "commit": "af67a88",
       "verify": "cd litmus && uv run pytest tests/integration/test_approvals_api.py -q && uv run ruff check src/litmus/api/routers/approvals.py src/litmus/api/routers/receipts.py src/litmus/api/schemas/approvals.py",
       "verify_exit": 0
+    },
+    {
+      "id": "M2-T06",
+      "desc": "fingerprint-change void + stale-approval dismissal (GREEN)",
+      "commit": "0a66ac2",
+      "verify": "cd litmus && uv run pytest tests/integration/test_receipts.py -q && uv run ruff check src/litmus/runner/receipts.py src/litmus/db/models.py",
+      "verify_exit": 0
+    },
+    {
+      "id": "M2-T04-exit",
+      "desc": "compose exit-check fix: README builder placeholder, uvicorn dep, alembic.ini runtime copy, create_app --factory CMD, migrate one-shot service",
+      "commit": "c6b37ac",
+      "verify": "docker compose up -d --build && docker compose ps (api Up, worker Up, postgres healthy) && docker compose down",
+      "verify_exit": 0,
+      "ps_evidence": "litmus-api-1 Up 24s 0.0.0.0:8000->8000/tcp | litmus-postgres-1 Up 31s (healthy) | litmus-worker-1 Up 24s"
     }
   ],
   "gate_log": [
@@ -212,7 +234,7 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "dispatch test-engineer M2-T06r (fingerprint-change void+dismiss RED tests per m2-receipts-approvals.md)",
+  "next_action": "M3 band: T01 golden schema/provenance -> T02 judge calibration -> siblings T03..T10 per P3.3b order",
   "blockers": [],
-  "notes": "M1 band complete 2026-07-04: R1/R2/R21 green, 8/8 cumulative verifies, exit check passed w/ documented S5 deferral. M2-T02 complete 2026-07-04: baseline append-only trigger + compare_fingerprints; TC-R19-a/b green."
+  "notes": "M1+M2 complete 2026-07-04. M2 exit: 14/14 verifies, R5/R6/R19+DoD1 green, compose full-stack smoke PASS (c6b37ac). Cumulative gate caught one real regression (SDK deps)."
 }
