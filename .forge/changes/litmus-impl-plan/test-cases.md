@@ -38,6 +38,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 
 | TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
 |----|-----|----------|--------------------|------|-----------|--------|
+| TC-FP-1 | R6/R19 | Given the same 7 §3 components, When fingerprint() is called twice, Then both calls return an identical non-empty string | `tests/unit/test_fingerprint.py::test_fingerprint_same_components_returns_same_hash` | unit | M2 | RED — `ModuleNotFoundError: No module named 'litmus.runner'` (fingerprint module absent; M2-T01r 2026-07-04) |
+| TC-FP-2 | R6/R19 | Given the 7 base components with exactly one component changed, When fingerprint() is called, Then the result differs from the base hash (parametrized: 7 cases, one per §3 component) | `tests/unit/test_fingerprint.py::test_fingerprint_single_component_change_produces_different_hash[<key>]` | unit | M2 | RED — `ModuleNotFoundError: No module named 'litmus.runner'` (fingerprint module absent; M2-T01r 2026-07-04) |
+| TC-FP-3 | R19 | Given a judge_config (or target_config) row present with fingerprint F, When a second row with the same F is inserted, Then an IntegrityError is raised and no duplicate is persisted | `tests/integration/test_config_fingerprint_unique.py::test_duplicate_judge_config_fingerprint_raises_integrity_error` + `::test_duplicate_target_config_fingerprint_raises_integrity_error` | integration | M2 | RED — `ModuleNotFoundError: No module named 'litmus.runner'` (fingerprint module absent; M2-T01r 2026-07-04) |
 | TC-006 | R5 | Given an approve call that omits a required blocker-level receipt, When it is submitted via the API, Then the response is HTTP 422 naming the missing receipt and no approval is recorded | `tests/integration/test_approvals_api.py::test_missing_receipt_returns_422_with_name` | integration | M2 | PLANNED |
 | TC-007 | R5 | Given the full API surface, When it is enumerated, Then no endpoint accepts more than one approval id per call (no batch-approve route exists) | `tests/integration/test_approvals_api.py::test_no_batch_approve_endpoint_exists` | integration | M2 | PLANNED |
 | TC-008 | R6 | Given a pending approval holding receipt r for fingerprint f, When the fingerprint changes to f-prime, Then r is voided, the pending approval is dismissed, and a fresh receipt is required | `tests/integration/test_receipts.py::test_fingerprint_change_voids_receipts_and_dismisses_approval` | integration | M2 | PLANNED |
@@ -150,7 +153,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R3  | M4 | TC-021, TC-022 | TC-040 (U1) |
 | R4  | M4 | TC-023, TC-024 | TC-049 (U10) |
 | R5  | M2 | TC-006, TC-007 | TC-041 (U2) |
-| R6  | M2 | TC-008         | TC-047 (U8) |
+| R6  | M2 | TC-FP-1, TC-FP-2, TC-008 | TC-047 (U8) |
 | R7  | M3 | TC-010, TC-011 | TC-060 (U21) |
 | R8  | M3 | TC-012, TC-013 | TC-057 (U18) |
 | R9  | M3 | TC-014         | TC-058 (U19) |
@@ -163,7 +166,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R16 | M4 | TC-029, TC-030 | TC-055 (U16) |
 | R17 | M5 | TC-036         | TC-044 (U5) |
 | R18 | M4 | TC-031         | TC-043 (U4) |
-| R19 | M2 | TC-009         | TC-061 (U22) |
+| R19 | M2 | TC-FP-1, TC-FP-2, TC-FP-3, TC-009 | TC-061 (U22) |
 | R20 | M5 | TC-037         | TC-042 (U3) |
 | R21 | M1 | TC-005         | TC-062 (U23) |
 | R22 | M4 | TC-032         | TC-063 (U24) |
@@ -172,8 +175,9 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 42 (TC-001–TC-039 + TC-066).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 45 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 66. Remaining statuses: PLANNED (not yet run in a live session).
+TC-FP-1, TC-FP-2, TC-FP-3: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.runner' — M2-T01r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 69. Remaining statuses: PLANNED (not yet run in a live session).
