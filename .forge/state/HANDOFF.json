@@ -390,7 +390,7 @@
     {
       "id": "M5-T03",
       "desc": "N-day backtest engine + publish guard on legal baselined→published edge (R17, DoD 4)",
-      "commit": "TBD",
+      "commit": "eddad19",
       "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_replay.py tests/unit/statemachine/test_standard_version_sm.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus",
       "verify_exit": 0,
       "exits": "35 passed / ruff All checks passed / mypy Success 83 files",
