@@ -322,6 +322,25 @@ def test_changeset_approve_stale_token_returns_409(
     assert "time" in detail, f"409 body must contain 'time'; got keys: {sorted(detail)}"
 
 
+def _collect_api_routes(routes: list) -> list:
+    """Flatten all APIRoute objects from a FastAPI route list.
+
+    FastAPI 0.139+ wraps included routers in ``_IncludedRouter``; the actual
+    ``APIRoute`` objects live inside ``_IncludedRouter.original_router.routes``.
+    This helper recurses until all leaf ``APIRoute`` instances are collected.
+    """
+    from fastapi.routing import APIRoute
+
+    result: list[APIRoute] = []
+    for route in routes:
+        if isinstance(route, APIRoute):
+            result.append(route)
+        elif hasattr(route, "original_router"):
+            # _IncludedRouter wraps an APIRouter — recurse into its routes
+            result.extend(_collect_api_routes(route.original_router.routes))
+    return result
+
+
 def test_no_batch_changeset_approve_route_single_id_only(
     client: TestClient, migrated_db_url: str
 ) -> None:
@@ -332,19 +351,16 @@ def test_no_batch_changeset_approve_route_single_id_only(
     And  (b) exactly one POST /changesets/{id}/approve route exists (single-id).
 
     No batch-approve endpoint MAY exist (spec §R5, §8.3, §8.6).
-    RED: (b) fails — route not yet registered (M4-T05 will create it).
+    Uses recursive walk via _IncludedRouter.original_router (FastAPI 0.139+).
     """
     from litmus.api.app import create_app
 
     app = create_app(database_url=migrated_db_url)
+    all_routes = _collect_api_routes(app.routes)
 
     # (a) No batch/bulk/multi changeset approve route
     batch_re = re.compile(r"/(changesets?).*(batch|bulk|multi)", re.IGNORECASE)
-    batch_routes = [
-        r.path  # type: ignore[attr-defined]
-        for r in app.routes
-        if hasattr(r, "path") and batch_re.search(r.path)  # type: ignore[arg-type]
-    ]
+    batch_routes = [r.path for r in all_routes if batch_re.search(r.path)]
     assert not batch_routes, (
         f"Batch changeset-approve route MUST NOT exist (R5 §8.3); found: {batch_routes}"
     )
@@ -352,16 +368,11 @@ def test_no_batch_changeset_approve_route_single_id_only(
     # (b) Single-id approve route must exist: POST /changesets/{id}/approve
     single_approve_re = re.compile(r"^/changesets/\{[^}]+\}/approve$", re.IGNORECASE)
     single_approve_routes = [
-        r.path  # type: ignore[attr-defined]
-        for r in app.routes
-        if hasattr(r, "path")
-        and single_approve_re.search(r.path)  # type: ignore[arg-type]
-        and "POST" in getattr(r, "methods", set())
+        r.path for r in all_routes if single_approve_re.search(r.path) and "POST" in r.methods
     ]
     assert len(single_approve_routes) == 1, (
         "Exactly one POST /changesets/{id}/approve route must exist (R5 single-id); "
-        f"found: {single_approve_routes} "
-        "[RED: route not yet created by M4-T05]"
+        f"found: {single_approve_routes}"
     )
 
 
