@@ -143,3 +143,6 @@ cd litmus && uv run pymarkdown scan docs/features/F1-five-piece-standard.md docs
 
 # M5-T12
 cd litmus && uv run pymarkdown scan docs/features/F5-regression-gate.md docs/features/F6-historical-replay.md docs/features/F7-cross-model-measurement.md docs/features/F8-audit-chain.md
+
+# M5-T13
+cd litmus && uv run pymarkdown scan docs/reference/cli-reference.md docs/reference/api-contract.md docs/reference/a11y-contract.md
