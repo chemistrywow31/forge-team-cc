@@ -134,3 +134,6 @@ cd litmus && uv run pytest tests/a11y/test_live_prg_a11y.py -q
 
 # M5-T09
 cd litmus && uv run pytest tests/a11y/test_acceptance_pages.py -q
+
+# M5-T10
+cd litmus && uv run pytest tests/e2e/test_acceptance_env_smoke.py -q && uv run ruff check src/litmus/config.py
