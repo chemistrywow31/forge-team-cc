@@ -131,3 +131,6 @@ cd litmus && uv run pytest tests/a11y/test_diff_verdict_a11y.py -q
 
 # M5-T08
 cd litmus && uv run pytest tests/a11y/test_live_prg_a11y.py -q
+
+# M5-T09
+cd litmus && uv run pytest tests/a11y/test_acceptance_pages.py -q
