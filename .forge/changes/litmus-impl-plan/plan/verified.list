@@ -41,3 +41,6 @@ cd litmus && uv run pytest tests/integration/test_approvals_api.py -q && uv run 
 
 # M2-T06
 cd litmus && uv run pytest tests/integration/test_receipts.py -q && uv run ruff check src/litmus/runner/receipts.py src/litmus/db/models.py
+
+# M3-T01
+cd litmus && uv run pytest tests/unit/test_golden_schema.py tests/unit/test_provenance.py -q && uv run ruff check src/litmus/golden src/litmus/db/models.py && uv run mypy src/litmus/golden

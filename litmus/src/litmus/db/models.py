@@ -220,6 +220,47 @@ class TaskQueue(Base):
 
 
 # ---------------------------------------------------------------------------
+# M3-T01 models: golden_set / golden_item (R9, R7)
+# ---------------------------------------------------------------------------
+
+
+class GoldenSet(Base):
+    """Parent container for a set of GoldenItems (M3-T01, R9)."""
+
+    __tablename__ = "golden_set"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    version: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class GoldenItem(Base):
+    """A single evaluation item in a GoldenSet (M3-T01, R9, R7).
+
+    provenance NOT NULL TEXT ∈ {production, expert, synthetic} — R9 DB oracle.
+    The migration (m3a_golden_set.py) creates a native PostgreSQL ENUM type for
+    production; tests use create_all which materialises Text NOT NULL (sufficient
+    to enforce the NULL-rejection tested by TC-M3-01).
+    ground_truth_author_kind restricts writers at the app layer (R7).
+    """
+
+    __tablename__ = "golden_item"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    golden_set_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("golden_set.id"), nullable=False
+    )
+    provenance: Mapped[str] = mapped_column(Text, nullable=False)
+    ground_truth: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ground_truth_author_kind: Mapped[str | None] = mapped_column(Text, nullable=True)
+    labels: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    kappa: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+
+
+# ---------------------------------------------------------------------------
 # M2-T06 ORM mapper events (R6: fingerprint-change void guard)
 # ---------------------------------------------------------------------------
 

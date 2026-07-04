@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M3-T01r (RED golden set schema, test-engineer)",
+  "current_task": "M3-T02r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -189,6 +189,16 @@
       "verify": "docker compose up -d --build && docker compose ps (api Up, worker Up, postgres healthy) && docker compose down",
       "verify_exit": 0,
       "ps_evidence": "litmus-api-1 Up 24s 0.0.0.0:8000->8000/tcp | litmus-postgres-1 Up 31s (healthy) | litmus-worker-1 Up 24s"
+    },
+    {
+      "id": "M3-T01",
+      "desc": "golden set schema + provenance guard (R9, R7)",
+      "commit": "TBD",
+      "verify": "cd litmus && uv run pytest tests/unit/test_golden_schema.py tests/unit/test_provenance.py -q && uv run ruff check src/litmus/golden src/litmus/db/models.py && uv run mypy src/litmus/golden",
+      "verify_exit": 0,
+      "integration_verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q",
+      "integration_verify_exit": 0,
+      "debugger_note": "H1 fix: sa.Enum → postgresql.ENUM (create_type=False); D-B4 resolved H2"
     }
   ],
   "gate_log": [
@@ -235,6 +245,24 @@
     "Q2": "first standard: synthetic worked example"
   },
   "next_action": "M3 band: T01 golden schema/provenance -> T02 judge calibration -> siblings T03..T10 per P3.3b order",
-  "blockers": [],
+  "blockers": [
+    {
+      "task": "M3-T01 (RESOLVED — D-B4 + debugger H1 fix)",
+      "debugger_run": "2026-07-04",
+      "h1_fixed": "m3a_golden_set.py: sa.Enum → postgresql.ENUM (create_type=False now honored, DuplicateObject resolved)",
+      "h1_status": "FIXED but NOT committed (full verify not green)",
+      "h2_blocked": "test_m1_tables_present_and_downstream_tables_absent asserts downstream tables absent after alembic upgrade head; m3a now creates golden_set+golden_item so assertion fails (frozenset={'golden_item','golden_set'})",
+      "h2_root": "test authored at M1-T02 when head=0001; post-M3 head=m3a; no minimal fix without editing the test or major migration restructuring",
+      "unit_tests": "3/3 PASS (tests/unit/test_golden_schema.py + test_provenance.py)",
+      "integration_tests": "2/3 PASS, 1 FAIL (test_m1_tables_present_and_downstream_tables_absent)",
+      "uncommitted_files": [
+        "litmus/src/litmus/db/migrations/versions/m3a_golden_set.py (H1 fix applied)",
+        "litmus/src/litmus/db/models.py",
+        "litmus/src/litmus/api/schemas/golden.py",
+        "litmus/src/litmus/golden/ (directory)"
+      ],
+      "worklog": ".worklog/202607/m3-goldenset-judge/phase-3-debug/"
+    }
+  ],
   "notes": "M1+M2 complete 2026-07-04. M2 exit: 14/14 verifies, R5/R6/R19+DoD1 green, compose full-stack smoke PASS (c6b37ac). Cumulative gate caught one real regression (SDK deps)."
 }
