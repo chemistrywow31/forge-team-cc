@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M4-T06r (test-engineer)",
+  "current_task": "M5-T01r (RED audit hash chain, test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -79,7 +79,7 @@
     },
     {
       "id": "M1-T04",
-      "desc": "FastAPI skeleton + \u00a78.6 contract shapes + shared approval guard",
+      "desc": "FastAPI skeleton + §8.6 contract shapes + shared approval guard",
       "commit": "09ba0e3",
       "verify": "cd litmus && uv run pytest tests/integration/test_api_smoke.py -q && uv run ruff check src/litmus/api && uv run mypy src/litmus/api",
       "verify_exit": 0
@@ -93,7 +93,7 @@
     },
     {
       "id": "M1-T05",
-      "desc": "litmus \u00a78.2 verb skeleton + shared approve guard",
+      "desc": "litmus §8.2 verb skeleton + shared approve guard",
       "commit": "296cc5e",
       "verify": "cd litmus && uv run pytest tests/integration/test_cli_web_parity.py -q && uv run ruff check src/litmus/cli && uv run mypy src/litmus/cli",
       "verify_exit": 0
@@ -135,7 +135,7 @@
     },
     {
       "id": "M2-T03r",
-      "desc": "RED adapter contract + run\u2192run_result (authored by test-engineer)",
+      "desc": "RED adapter contract + run→run_result (authored by test-engineer)",
       "commit": "633618b",
       "verify": "cd litmus && uv run pytest tests/unit/test_adapters.py tests/integration/test_runner.py -q",
       "verify_exit": 1
@@ -198,7 +198,7 @@
       "verify_exit": 0,
       "integration_verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q",
       "integration_verify_exit": 0,
-      "debugger_note": "H1 fix: sa.Enum \u2192 postgresql.ENUM (create_type=False); D-B4 resolved H2"
+      "debugger_note": "H1 fix: sa.Enum → postgresql.ENUM (create_type=False); D-B4 resolved H2"
     },
     {
       "id": "M3-T02",
@@ -313,6 +313,64 @@
       "commit": "5dda7fa",
       "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_approve_guard.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus",
       "verify_exit": 0
+    },
+    {
+      "id": "M4-T06",
+      "desc": "commit-then-reveal dual-sign override service (R4: single-signer blocked, 2nd reason captured before reveal, override audit-trailed + sampling-listed)",
+      "commit": "a3934bc",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_dual_sign_override.py -q && uv run ruff check src && uv run mypy src/litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_db_constraints.py -q",
+      "verify_exit": 0
+    },
+    {
+      "id": "M4-T07",
+      "desc": "layered smoke-before-full + cost surfacing (R16: scheduler.py + regression.py wired)",
+      "commit": "3f39286",
+      "verify": "cd litmus && uv run pytest tests/integration/test_smoke_layering.py -q && uv run ruff check src/litmus/runner/scheduler.py src/litmus/api/services/regression.py",
+      "verify_exit": 0
+    },
+    {
+      "id": "M4-T08",
+      "desc": "weekly canary drift → trigger (R15: canary.py + canary_worker.py)",
+      "commit": "d4cc498",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_canary.py -q && uv run ruff check src/litmus/api/services/canary.py src/litmus/workers/canary_worker.py",
+      "verify_exit": 0
+    },
+    {
+      "id": "M4-T09",
+      "desc": "verdict-first run-report skeleton (R23, R22, R16: report_render.py + run_report.html + reports.py router)",
+      "commit": "58afd8d",
+      "verify": "cd litmus && uv run pytest tests/integration/test_run_report.py -q && uv run ruff check src/litmus/api/services/report_render.py src/litmus/api/routers/reports.py",
+      "verify_exit": 0,
+      "ruff_src_exit": 0,
+      "mypy_exit": 0,
+      "db_constraints_exit": 0
+    },
+    {
+      "id": "M4-T10",
+      "desc": "cross-model quality/cost/latency + paired table (R18, R19: stats/crossmodel.py)",
+      "commit": "4f735a0",
+      "verify": "cd litmus && uv run pytest tests/integration/test_crossmodel.py -q && uv run ruff check src/litmus/stats/crossmodel.py",
+      "verify_exit": 0,
+      "mypy_exit": 0,
+      "db_constraints_exit": 0
+    },
+    {
+      "id": "M4-T12",
+      "desc": "event table + email deep-link + weekly digest (R26, BC6)",
+      "commit": "d7e52e2",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_notifications.py -q && uv run ruff check src/litmus/api/services/notifications.py src/litmus/workers/digest_worker.py",
+      "verify_exit": 0,
+      "mypy_exit": 0,
+      "db_constraints_exit": 0
+    },
+    {
+      "id": "M4-T11",
+      "desc": "approval inbox SSR skeleton: 3-tab list (read-only), evidence-rendered detail (approve/return PRG, regression-summary sidebar no aggregate), report pages structurally read-only (R22 §8.3, R23, BC3)",
+      "commit": "43d80f4",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_inbox_readonly.py -q && uv run ruff check src/litmus/api/routers/inbox.py",
+      "verify_exit": 0,
+      "mypy_exit": 0,
+      "db_constraints_exit": 0
     }
   ],
   "gate_log": [
@@ -344,12 +402,12 @@
     "open_questions": [],
     "resolved_at_gate": [
       "Q3 RULED (owner, 2026-07-04): TC-038/039 promoted to e2e w/ axe-core oracle; U6/U7 human drills remain DoD 6/7 authority. Applied to test-cases.md by fresh test-engineer (ae1b1819).",
-      "Q4 RULED (owner, 2026-07-04): option (b) \u2014 this team IS the dev team; on gate approval proceed to build phase M1-T01 (wave=1, RED first)."
+      "Q4 RULED (owner, 2026-07-04): option (b) — this team IS the dev team; on gate approval proceed to build phase M1-T01 (wave=1, RED first)."
     ],
     "legal_verbs": "/gate approve | revise | reject | guide | cloud | abort"
   },
   "decisions_from_user": {
-    "db": "PostgreSQL 16 (spec \u00a77 upheld)",
+    "db": "PostgreSQL 16 (spec §7 upheld)",
     "project_location": "litmus/ subdirectory of this repo",
     "D-1": "internal-first, tenant key reserved",
     "D-2": "cloud single VM + Docker Compose",
@@ -358,12 +416,12 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "CONDUCTOR: dispatch test-engineer for M4-T06r (RED commit-then-reveal dual-sign).",
+  "next_action": "M5 band: T01 audit chain -> T02 export+verifier -> T03/T04 replay(R17,DoD4) -> T05/T06 overview+audit-tab -> T07/T08 a11y impl -> T09 drills -> T10 BC6+env smoke -> T11-T13 docs",
   "blockers": [
     {
-      "task": "M3-T01 (RESOLVED \u2014 D-B4 + debugger H1 fix)",
+      "task": "M3-T01 (RESOLVED — D-B4 + debugger H1 fix)",
       "debugger_run": "2026-07-04",
-      "h1_fixed": "m3a_golden_set.py: sa.Enum \u2192 postgresql.ENUM (create_type=False now honored, DuplicateObject resolved)",
+      "h1_fixed": "m3a_golden_set.py: sa.Enum → postgresql.ENUM (create_type=False now honored, DuplicateObject resolved)",
       "h1_status": "FIXED but NOT committed (full verify not green)",
       "h2_blocked": "test_m1_tables_present_and_downstream_tables_absent asserts downstream tables absent after alembic upgrade head; m3a now creates golden_set+golden_item so assertion fails (frozenset={'golden_item','golden_set'})",
       "h2_root": "test authored at M1-T02 when head=0001; post-M3 head=m3a; no minimal fix without editing the test or major migration restructuring",
@@ -378,5 +436,5 @@
       "worklog": ".worklog/202607/m3-goldenset-judge/phase-3-debug/"
     }
   ],
-  "notes": "M1+M2+M3 complete 2026-07-04. M3 exit: 24/24 verifies green, R7-R12+R24 oracles green, gate raw exit 0. B-17 security event logged (marker self-issue attempt, contained). Enter M4 (the heart): stats core -> changeset gate -> canary -> report -> inbox."
+  "notes": "M1-M4 complete 2026-07-04. M4 exit: 36/36 verifies, R3/R4/R13-R16/R18/R22/R23/R26 + DoD2/DoD3 oracles green, gate raw 0. M4 build had zero debugger escalations (B-15 lessons held)."
 }
