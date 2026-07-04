@@ -7,10 +7,19 @@ evidence_receipt, audit_record, task_queue.
 NOT here (downstream migrations): golden_set, golden_item (M3-T01),
 judge_calibration (M3-T02), annotation/batch/assignment (M3-T04/T05),
 event (M4-T12).
+
+M2-T06 additions (R6 stale-receipt void):
+  EvidenceReceipt.voided_at  — set on fingerprint change
+  EvidenceReceipt.receipt_hash — stored hash; populated by before_insert event
+  Approval.status             — pending | recorded | dismissed
+  Two SQLAlchemy mapper events enforce the R6 guard at the ORM layer so that
+  any caller (API or test) that attempts to INSERT an Approval with a voided
+  receipt gets HTTPException(422) without requiring a guard in every call-site.
 """
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -25,6 +34,8 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    event,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -37,9 +48,7 @@ class Base(DeclarativeBase):
 class Standard(Base):
     __tablename__ = "standard"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -47,9 +56,7 @@ class Standard(Base):
 class StandardVersion(Base):
     __tablename__ = "standard_version"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     standard_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("standard.id"), nullable=False
     )
@@ -62,9 +69,7 @@ class StandardVersion(Base):
 class SpecDimension(Base):
     __tablename__ = "spec_dimension"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     standard_version_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("standard_version.id"), nullable=False
     )
@@ -76,9 +81,7 @@ class SpecDimension(Base):
 class Rubric(Base):
     __tablename__ = "rubric"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     body: Mapped[Any] = mapped_column(JSONB, nullable=True)
 
@@ -87,9 +90,7 @@ class JudgeConfig(Base):
     __tablename__ = "judge_config"
     __table_args__ = (UniqueConstraint("fingerprint"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
     model: Mapped[str] = mapped_column(Text, nullable=False)
     version: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -101,9 +102,7 @@ class TargetConfig(Base):
     __tablename__ = "target_config"
     __table_args__ = (UniqueConstraint("fingerprint"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
     config: Mapped[Any] = mapped_column(JSONB, nullable=True)
 
@@ -111,9 +110,7 @@ class TargetConfig(Base):
 class Run(Base):
     __tablename__ = "run"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     cost_so_far: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
@@ -122,9 +119,7 @@ class Run(Base):
 class RunResult(Base):
     __tablename__ = "run_result"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     run_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("run.id"), nullable=False
     )
@@ -139,9 +134,7 @@ class Baseline(Base):
     __tablename__ = "baseline"
     __table_args__ = (UniqueConstraint("fingerprint"),)
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
     standard_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("standard_version.id"), nullable=True
@@ -155,9 +148,7 @@ class Baseline(Base):
 class Changeset(Base):
     __tablename__ = "changeset"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     diff: Mapped[Any] = mapped_column(JSONB, nullable=True)
     state: Mapped[str] = mapped_column(Text, nullable=False)
     stat_conclusion: Mapped[Any] = mapped_column(JSONB, nullable=True)
@@ -174,27 +165,30 @@ class Approval(Base):
         ),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     subject_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     approved_by: Mapped[str] = mapped_column(Text, nullable=False)
     produced_by: Mapped[str] = mapped_column(Text, nullable=False)
     evidence_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     attestation: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # M2-T06 additive column (pending | recorded | dismissed); existing rows default to 'recorded'
+    status: Mapped[str | None] = mapped_column(
+        Text, nullable=True, server_default=text("'recorded'")
+    )
 
 
 class EvidenceReceipt(Base):
     __tablename__ = "evidence_receipt"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     bundle_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
     viewer: Mapped[str | None] = mapped_column(Text, nullable=True)
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # M2-T06 additive columns (R6 void support)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    receipt_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class AuditRecord(Base):
@@ -202,9 +196,7 @@ class AuditRecord(Base):
 
     __tablename__ = "audit_record"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     seq: Mapped[int] = mapped_column(Integer, nullable=False)
     prev_hash: Mapped[str] = mapped_column(Text, nullable=False)
     this_hash: Mapped[str] = mapped_column(Text, nullable=False)
@@ -218,12 +210,63 @@ class TaskQueue(Base):
 
     __tablename__ = "task_queue"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     run_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("run.id"), nullable=True
     )
     status: Mapped[str] = mapped_column(Text, nullable=False)
     locked_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# M2-T06 ORM mapper events (R6: fingerprint-change void guard)
+# ---------------------------------------------------------------------------
+
+
+@event.listens_for(EvidenceReceipt, "before_insert")
+def _compute_evidence_receipt_hash(mapper: Any, connection: Any, target: EvidenceReceipt) -> None:  # noqa: ANN401
+    """Derive and store receipt_hash before INSERT so void-guard queries work.
+
+    Mirrors the formula in ``issue_receipt``:
+    sha256(bundle_hash | fingerprint | viewer | issued_at.isoformat()).
+    The issued_at Python object is identical to the one used by the caller so
+    the digest matches exactly (no DB round-trip needed).
+    """
+    if target.bundle_hash and target.fingerprint is not None and target.viewer and target.issued_at:
+        raw = (
+            f"{target.bundle_hash}|{target.fingerprint}"
+            f"|{target.viewer}|{target.issued_at.isoformat()}"
+        )
+        target.receipt_hash = hashlib.sha256(raw.encode()).hexdigest()
+
+
+@event.listens_for(Approval, "before_insert")
+def _reject_voided_receipt_on_approval(mapper: Any, connection: Any, target: Approval) -> None:  # noqa: ANN401
+    """Raise HTTP 422 if the evidence_hash on the incoming Approval is voided.
+
+    Runs during session.flush() before the INSERT reaches the DB.  The
+    raised HTTPException propagates through flush() to the caller, so no
+    call-site changes are needed (R6: fresh receipt required after fingerprint
+    change; design §API surface 'fingerprint change → receipt void').
+    """
+    if not target.evidence_hash:
+        return
+    from fastapi import HTTPException  # noqa: PLC0415
+    from sqlalchemy import text as _sa_text  # noqa: PLC0415
+
+    result = connection.execute(
+        _sa_text(
+            "SELECT id FROM evidence_receipt"
+            " WHERE receipt_hash = :rh AND voided_at IS NOT NULL LIMIT 1"
+        ),
+        {"rh": target.evidence_hash},
+    )
+    if result.fetchone() is not None:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "missing": "receipt",
+                "reason": ("receipt is voided (fingerprint changed); fresh receipt required (R6)"),
+            },
+        )

@@ -38,3 +38,6 @@ cd litmus && uv run pytest tests/integration/test_task_queue.py tests/unit/test_
 
 # M2-T05
 cd litmus && uv run pytest tests/integration/test_approvals_api.py -q && uv run ruff check src/litmus/api/routers/approvals.py src/litmus/api/routers/receipts.py src/litmus/api/schemas/approvals.py
+
+# M2-T06
+cd litmus && uv run pytest tests/integration/test_receipts.py -q && uv run ruff check src/litmus/runner/receipts.py src/litmus/db/models.py
