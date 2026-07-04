@@ -184,3 +184,76 @@ def test_guard_inputs_are_computed_values_not_boolean_flag() -> None:
     # GuardInputs must NOT have a boolean override field.
     assert not hasattr(guards, "guard_ok"), "GuardInputs must not accept a human guard_ok flag"
     assert not hasattr(guards, "approved"), "GuardInputs must not accept a human 'approved' flag"
+
+
+# ---------------------------------------------------------------------------
+# TC-M3-13, TC-M3-14 (R7 SM arm): actor/role guard on in_review → approved_direction
+#
+# RED: all three tests fail with ModuleNotFoundError on litmus.domain.actor
+# until M3-T06 creates domain/actor.py and threads the actor parameter into
+# transition().  Imports are inside each function so existing TC-003/004 are
+# unaffected.
+# ---------------------------------------------------------------------------
+
+
+def test_ai_draft_blocked_past_in_review_without_human() -> None:
+    """TC-M3-13 (R7 SM arm, AI variant): AI actor CANNOT advance in_review → approved_direction.
+
+    The actor guard must reject any ActorKind.ai actor; state must stay in_review.
+    The guard value (actor.kind) is a SYSTEM-SUPPLIED datum (from the auth layer),
+    never a human-declared bypass flag — this is the asymmetry R7 enforces.
+
+    RED: fails with ModuleNotFoundError: No module named 'litmus.domain.actor'
+    (actor concept absent; M3-T06 will create it and wire the guard).
+    """
+    from litmus.domain.actor import Actor, ActorKind, Role  # noqa: PLC0415
+
+    ai_actor = Actor(kind=ActorKind.ai, role=Role.owner)
+    with pytest.raises(Exception):
+        transition(
+            StandardVersionState.in_review,
+            StandardVersionState.approved_direction,
+            GuardInputs(),
+            actor=ai_actor,
+        )
+
+
+def test_service_actor_blocked_past_in_review() -> None:
+    """TC-M3-13 (R7 SM arm, service variant): service account CANNOT advance in_review → approved_direction.
+
+    Same guard as the AI variant; service-account tokens must be rejected identically.
+
+    RED: fails with ModuleNotFoundError: No module named 'litmus.domain.actor'.
+    """
+    from litmus.domain.actor import Actor, ActorKind, Role  # noqa: PLC0415
+
+    service_actor = Actor(kind=ActorKind.service, role=Role.owner)
+    with pytest.raises(Exception):
+        transition(
+            StandardVersionState.in_review,
+            StandardVersionState.approved_direction,
+            GuardInputs(),
+            actor=service_actor,
+        )
+
+
+def test_human_owner_advances_past_in_review() -> None:
+    """TC-M3-14 (R7 SM arm): human Owner CAN advance in_review → approved_direction.
+
+    A human actor with the Owner role must succeed and receive approved_direction.
+    Only the actor.kind and actor.role fields determine acceptance — no boolean
+    bypass flag is accepted (see test_guard_inputs_are_computed_values_not_boolean_flag).
+
+    RED: fails with ModuleNotFoundError: No module named 'litmus.domain.actor'
+    (actor concept and transition actor-param absent; M3-T06 will implement both).
+    """
+    from litmus.domain.actor import Actor, ActorKind, Role  # noqa: PLC0415
+
+    human_owner = Actor(kind=ActorKind.human, role=Role.owner)
+    result = transition(
+        StandardVersionState.in_review,
+        StandardVersionState.approved_direction,
+        GuardInputs(),
+        actor=human_owner,
+    )
+    assert result == StandardVersionState.approved_direction

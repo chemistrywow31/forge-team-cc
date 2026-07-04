@@ -58,7 +58,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-M3-04 | R11 | Given an uncalibrated JudgeConfig (no passing calibration in judge_calibration for this fingerprint), When assert_scorable(fingerprint, passing_calibrations=frozenset()) is called, Then CalibrationRequired is raised and scoring is blocked | `tests/unit/test_judge_calibration.py::test_uncalibrated_judge_refuses_scoring_run` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.judge'` (judge package absent; M3-T02r 2026-07-04) |
 | TC-M3-05 | R11 | Given an old JudgeConfig fingerprint with a passing calibration and a new fingerprint (prompt changed), When assert_scorable(new_fp, passing_calibrations=frozenset([old_fp])) is called, Then CalibrationRequired is raised — old calibration is not carried over to the new fingerprint | `tests/unit/test_judge_calibration.py::test_prompt_change_forces_recalibration_before_scoring` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.judge'` (judge package absent; M3-T02r 2026-07-04) |
 | TC-M3-06 | R12 | Given a judge invocation at temperature 0.5 (and -0.1), When assert_temperature is called, Then an exception is raised; at temperature 0.05, 0.0, 0.1 it is accepted (within 0–0.1 lock) | `tests/unit/test_judge_temperature.py::test_temperature_outside_lock_refused` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.judge'` (judge package absent; M3-T02r 2026-07-04) |
-| TC-010 | R7 | Given an AI-authored Spec draft in in_review, When advancement is attempted without a human Owner sign-off, Then it is blocked and cannot self-advance | `tests/unit/statemachine/test_standard_version_sm.py::test_ai_draft_blocked_past_in_review_without_human` | unit | M3 | PLANNED |
+| TC-010 | R7 | Given an AI-authored Spec draft in in_review, When advancement is attempted without a human Owner sign-off, Then it is blocked and cannot self-advance | `tests/unit/statemachine/test_standard_version_sm.py::test_ai_draft_blocked_past_in_review_without_human` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.domain.actor'` (actor module absent; M3-T06r 2026-07-04) |
+| TC-M3-13 | R7 | Given an AI actor (ActorKind.ai) or service actor (ActorKind.service) attempts in_review → approved_direction, When transition() is called with that actor, Then an actor-guard exception is raised and state stays in_review | `tests/unit/statemachine/test_standard_version_sm.py::test_ai_draft_blocked_past_in_review_without_human` + `::test_service_actor_blocked_past_in_review` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.domain.actor'` (actor module absent; M3-T06r 2026-07-04) |
+| TC-M3-14 | R7 | Given a human Owner actor (ActorKind.human, Role.owner) attempts in_review → approved_direction, When transition() is called with that actor, Then the transition succeeds and returns approved_direction | `tests/unit/statemachine/test_standard_version_sm.py::test_human_owner_advances_past_in_review` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.domain.actor'` (actor module absent; M3-T06r 2026-07-04) |
 | TC-011 | R7 | Given a GoldenItem whose ground_truth is being set, When the writer is an AI or service account, Then the system rejects the write (human SME account required) | `tests/unit/golden/test_provenance.py::test_ground_truth_writer_must_be_human_sme` | unit | M3 | PLANNED |
 | TC-012 | R8 | Given a golden set labeled by 2 SMEs with κ=0.75, When silver→gold promotion is attempted, Then it is blocked and the response includes κ shown against the 0.8 threshold | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.kappa'` (kappa.py absent; M3-T04r 2026-07-04) |
 | TC-M3-09 | R8 | Given a closed golden set labeled by 2 SMEs with κ=0.75 (hand-computed exact fixture), When promote_to_gold() is called, Then KappaBelowThresholdError is raised carrying kappa=0.75 and threshold=0.8 | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.kappa'` (kappa.py absent; M3-T04r 2026-07-04) |
@@ -168,7 +170,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R4  | M4 | TC-023, TC-024 | TC-049 (U10) |
 | R5  | M2 | TC-006, TC-007 | TC-041 (U2) |
 | R6  | M2 | TC-FP-1, TC-FP-2, TC-008 | TC-047 (U8) |
-| R7  | M3 | TC-010, TC-011, TC-M3-03 | TC-060 (U21) |
+| R7  | M3 | TC-010, TC-M3-13, TC-M3-14, TC-011, TC-M3-03 | TC-060 (U21) |
 | R8  | M3 | TC-012, TC-013, TC-M3-11, TC-M3-12 | TC-057 (U18) |
 | R9  | M3 | TC-014, TC-M3-01, TC-M3-02 | TC-058 (U19) |
 | R10 | M3 | TC-015, TC-M3-07, TC-M3-08 | TC-059 (U20) |
@@ -189,7 +191,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 62 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12 + TC-015).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 65 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12 + TC-015 + TC-M3-13 + TC-M3-14).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -204,4 +206,5 @@ TC-M3-04, TC-M3-05, TC-M3-06: RED (written and confirmed failing — ModuleNotFo
 TC-015, TC-M3-07, TC-M3-08: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.contamination' — contamination.py absent — M3-T03r 2026-07-04).
 TC-012, TC-M3-09, TC-M3-10: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.kappa' — kappa.py absent — M3-T04r 2026-07-04).
 TC-M3-11, TC-M3-12: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.assignment' — assignment.py absent — M3-T05r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 85. Remaining statuses: PLANNED (not yet run in a live session).
+TC-010, TC-M3-13, TC-M3-14: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.domain.actor' — actor module and transition actor-param absent — M3-T06r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 88. Remaining statuses: PLANNED (not yet run in a live session).
