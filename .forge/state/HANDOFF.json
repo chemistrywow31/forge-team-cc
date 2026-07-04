@@ -2,40 +2,34 @@
   "change": "litmus-impl-plan",
   "lane": "large",
   "lane_reason": "Full implementation planning package for a 10-week MVP system (Litmus); multi-milestone, >1d",
-  "phase": "specify-complete",
+  "phase": "plan",
   "source_spec": "/Users/wow/wrk/side_proj/t-team/litmus-system-spec.md",
   "project_root": "litmus/",
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
-  "worklog": ".worklog/202607/litmus-impl-plan/phase-2-specify/",
-  "current_plan": null,
-  "current_task": null,
+  "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
+  "current_plan": "roadmap + 5 milestone plans (M1=W1-2 ... M5=W9-10 per spec §9.5)",
+  "current_task": "P3.0 roadmap dispatch (fresh task-planner)",
   "completed_tasks": [
     {"id": "T0", "desc": "fix path-policy hook agent detection", "commit": "b7bad62"},
     {"id": "T0a", "desc": "phase-1 discover triad", "commit": "5d97093"},
     {"id": "T0b", "desc": "fix test-gate stop hook empty-plan block", "commit": "1befd5d"},
-    {"id": "T0c", "desc": "dispatch-hygiene standing rule (owner directive)", "commit": "30c9ce8"}
+    {"id": "T0c", "desc": "dispatch-hygiene standing rule (owner directive)", "commit": "30c9ce8"},
+    {"id": "T0d", "desc": "specify deliverables + phase-2 worklog", "commit": "f2154f3"}
   ],
-  "pending_gate": {
-    "type": "spec",
-    "artifacts": [
-      ".forge/changes/litmus-impl-plan/spec-delta.md",
-      ".forge/changes/litmus-impl-plan/design.md",
-      ".forge/changes/litmus-impl-plan/uat.md"
-    ],
-    "open_questions": [
-      "Q1 script depth: default = skeleton + task-spec in plan phase, final scripts authored in build phase",
-      "Q2 first-standard content: default = ship a synthetic worked example; real standard + golden-set ground truth needs owner domain input post-MVP-planning"
-    ],
-    "legal_verbs": "/gate approve | revise | reject | guide | cloud | abort"
-  },
+  "gate_log": [
+    {"gate": "spec", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q1 script-depth and Q2 first-standard defaults accepted (skeleton+task-spec in plan, synthetic worked example)"}
+  ],
+  "pending_gate": null,
   "decisions_from_user": {
     "db": "PostgreSQL 16 (spec §7 upheld)",
     "project_location": "litmus/ subdirectory of this repo",
     "D-1": "internal-first, tenant key reserved",
     "D-2": "cloud single VM + Docker Compose",
     "D-4": "email deep-link minimum notification channel",
-    "process": "fresh subagent per independent task (standing rule .claude/rules/dispatch-hygiene.md)"
+    "process": "fresh subagent per independent task (standing rule .claude/rules/dispatch-hygiene.md)",
+    "Q1": "scripts: skeleton + task-spec in plan phase, executable finals in build phase",
+    "Q2": "first standard: synthetic worked example; real golden-set ground truth deferred to owner domain input"
   },
-  "next_action": "await /gate response for spec gate; on approve -> plan phase (fresh task-planner dispatch, 5 milestone plans; then fresh plan-checker, max 3 iterations; then plan HUMAN GATE)",
-  "notes": "Phase-1 and phase-2 worklog triads verified complete. findings.md files persisted by conductor per dispatch-hygiene rule (harness returns subagent reports as text)."
+  "next_action": "P3.0 fresh task-planner -> roadmap.md + progress-management.md; then P3.1-P3.5 five fresh task-planners (one milestone plan each, parallel); then fresh plan-checker (max 3 iterations); then HUMAN GATE (plan)",
+  "notes": "Phase-1/2 triads complete. Spec gate approved. Planning dispatches may run in parallel (wave=1 applies to build agents only)."
 }
