@@ -1,0 +1,10 @@
+{
+  "plugins": {
+    "md013": {
+      "enabled": false
+    },
+    "md040": {
+      "enabled": false
+    }
+  }
+}
