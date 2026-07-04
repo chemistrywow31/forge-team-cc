@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from litmus.api.routers import init_engine, router
 from litmus.api.routers.approvals import router as approvals_router
 from litmus.api.routers.baseline import router as baseline_router
+from litmus.api.routers.changesets import router as changesets_router
 from litmus.api.routers.receipts import router as receipts_router
 from litmus.web.disagreement import router as disagreement_router
 from litmus.web.label_form import router as label_form_router
@@ -49,6 +50,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     # M1 stubs (kept for backward-compat; new routes shadow where paths overlap)
     app.include_router(router)
     app.include_router(baseline_router)
+    # M4-T04: trigger matrix + regression dispatch (R13, R16)
+    app.include_router(changesets_router)
     # M3-T09: disagreement queue (post-batch-close, κ-ordered, R24) — before label_form
     # so the more-specific /disagreement path is registered first.
     app.include_router(disagreement_router)
