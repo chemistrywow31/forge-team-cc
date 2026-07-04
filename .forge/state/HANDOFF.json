@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M5-T03r (test-engineer)",
+  "current_task": "M5-T04r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -386,6 +386,15 @@
       "verify": "cd litmus && uv run pytest tests/integration/test_audit_export.py tests/e2e/test_audit_verifier_cli.py -q && uv run ruff check src/litmus/audit/export.py src/litmus/api/routers/audit.py",
       "verify_exit": 0,
       "concern": "tests/e2e/test_audit_verifier_cli.py written + green (11 passed) but NOT in commit: hook blocks implementer from committing /tests/ files without .forge/state/.test-edit-approved. Conductor must create that token then dispatch test-engineer (or spec-analyst) to commit the e2e file."
+    },
+    {
+      "id": "M5-T03",
+      "desc": "N-day backtest engine + publish guard on legal baselined→published edge (R17, DoD 4)",
+      "commit": "TBD",
+      "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_replay.py tests/unit/statemachine/test_standard_version_sm.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus",
+      "verify_exit": 0,
+      "exits": "35 passed / ruff All checks passed / mypy Success 83 files",
+      "debug_note": "sentinel _REPLAY_ID_UNSET (null UUID) as default for GuardInputs.replay_report_id preserves 23/23 unit SM tests while enforcing replay guard when caller explicitly passes replay_report_id=None"
     }
   ],
   "gate_log": [

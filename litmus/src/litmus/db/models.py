@@ -29,6 +29,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     Numeric,
@@ -388,6 +389,36 @@ class JudgeCalibration(Base):
     precision: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
     recall: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# M5-T03 model: replay_report (R17, DoD 4)
+# ---------------------------------------------------------------------------
+
+
+class ReplayReportRecord(Base):
+    """Persisted 30-day flip-rate replay report (M5-T03, R17, DoD 4).
+
+    Required by the approved_direction → published publish guard: the transition
+    is blocked until a completed ReplayReportRecord for the version exists.
+    flip_distribution stores the per-slice breakdown as a JSONB dict:
+    {slice_name: {"pass_to_fail": int, "fail_to_pass": int}}.
+    """
+
+    __tablename__ = "replay_report"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    standard_version_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("standard_version.id"), nullable=False
+    )
+    window_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    flip_rate: Mapped[float] = mapped_column(Float, nullable=False)
+    flip_distribution: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    interception_rate_change: Mapped[float] = mapped_column(Float, nullable=False)
+    pass_to_fail_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    pass_to_fail_base: Mapped[int] = mapped_column(Integer, nullable=False)
+    fail_to_pass_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    fail_to_pass_base: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 # ---------------------------------------------------------------------------

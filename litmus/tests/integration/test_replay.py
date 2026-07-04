@@ -32,6 +32,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from litmus.db.models import Run, RunResult, Standard
+from litmus.db.models import StandardVersion as SvOrm
+from litmus.domain import StandardVersionState as S
 
 # ---------------------------------------------------------------------------
 # RED anchor — litmus.replay.backtest does not exist until M5-T03 creates it.
@@ -40,16 +46,9 @@ import pytest
 # defect).  M5-T03 creates src/litmus/replay/backtest.py.
 # ---------------------------------------------------------------------------
 from litmus.replay.backtest import ReplayReport, run_replay  # RED anchor  # noqa: F401
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-
-from litmus.db.models import Run, RunResult, Standard
-from litmus.db.models import StandardVersion as SvOrm
-from litmus.domain import StandardVersionState as S
 from litmus.statemachine.standard_version_sm import (
     GuardFailed,
     GuardInputs,
-    IllegalTransition,
     transition,
 )
 
@@ -73,12 +72,20 @@ _LITMUS_ROOT = Path(__file__).parent.parent.parent
 #   slice_a: pass_to_fail=4, fail_to_pass=1
 #   slice_b: pass_to_fail=0, fail_to_pass=2
 # ---------------------------------------------------------------------------
-_SLICES = ["slice_a", "slice_a", "slice_a", "slice_a", "slice_a",
-           "slice_b", "slice_b", "slice_b", "slice_b", "slice_b"]
-_OLD_VERDICTS = ["PASS", "PASS", "PASS", "PASS", "FAIL",
-                 "FAIL", "FAIL", "PASS", "PASS", "FAIL"]
-_NEW_VERDICTS = ["FAIL", "FAIL", "FAIL", "FAIL", "PASS",
-                 "PASS", "PASS", "PASS", "PASS", "FAIL"]
+_SLICES = [
+    "slice_a",
+    "slice_a",
+    "slice_a",
+    "slice_a",
+    "slice_a",
+    "slice_b",
+    "slice_b",
+    "slice_b",
+    "slice_b",
+    "slice_b",
+]
+_OLD_VERDICTS = ["PASS", "PASS", "PASS", "PASS", "FAIL", "FAIL", "FAIL", "PASS", "PASS", "FAIL"]
+_NEW_VERDICTS = ["FAIL", "FAIL", "FAIL", "FAIL", "PASS", "PASS", "PASS", "PASS", "PASS", "FAIL"]
 
 # Pre-built scored_samples list passed to run_replay in all TC-R17-1 tests.
 _SCORED_SAMPLES: list[dict[str, str]] = [
@@ -306,17 +313,19 @@ class TestReplayReportFields:
 
 
 class TestPublishGating:
-    """TC-R17-2 (R17, §5.3, DoD 4): approved_direction→published requires replay.
+    """TC-R17-2 (R17, §5.3, DoD 4): baselined→published requires a replay report.
 
-    The statemachine's approved_direction → published transition is a new edge
-    (M5-T03 step 3) guarded by GuardInputs.replay_report_id; None → GuardFailed.
+    §4.1 publish edge is baselined→published (approved_direction→published is an
+    illegal skip asserted by TC-003).  §5.3 requires the replay report to exist
+    before publish; M5-T03 step 3 adds a replay_report_id guard to the
+    baselined→published transition in standard_version_sm.py.
     """
 
     def test_publish_blocked_without_replay_report(self) -> None:
-        """No replay report → approved_direction → published raises."""
-        with pytest.raises((GuardFailed, IllegalTransition)):
+        """baselined→published with replay_report_id=None raises GuardFailed."""
+        with pytest.raises(GuardFailed):
             transition(
-                from_state=S.approved_direction,
+                from_state=S.baselined,
                 to_state=S.published,
                 guards=GuardInputs(replay_report_id=None),
             )
@@ -326,7 +335,7 @@ class TestPublishGating:
         version_id_in_approved_direction: uuid.UUID,
         db_engine,
     ) -> None:
-        """After run_replay persists a report, the publish guard is satisfied."""
+        """After run_replay persists a report, baselined→published is allowed."""
         with Session(db_engine) as db:
             report: ReplayReport = run_replay(
                 version_id=version_id_in_approved_direction,
@@ -335,7 +344,7 @@ class TestPublishGating:
                 db=db,
             )
         result = transition(
-            from_state=S.approved_direction,
+            from_state=S.baselined,
             to_state=S.published,
             guards=GuardInputs(replay_report_id=report.id),
         )
