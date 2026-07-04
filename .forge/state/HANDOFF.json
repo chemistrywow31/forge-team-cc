@@ -193,7 +193,7 @@
     {
       "id": "M3-T01",
       "desc": "golden set schema + provenance guard (R9, R7)",
-      "commit": "TBD",
+      "commit": "2abc962",
       "verify": "cd litmus && uv run pytest tests/unit/test_golden_schema.py tests/unit/test_provenance.py -q && uv run ruff check src/litmus/golden src/litmus/db/models.py && uv run mypy src/litmus/golden",
       "verify_exit": 0,
       "integration_verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q",
