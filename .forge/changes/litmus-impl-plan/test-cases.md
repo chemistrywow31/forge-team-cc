@@ -63,7 +63,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-012 | R8 | Given a golden set labeled by 2 SMEs with κ=0.75, When silver→gold promotion is attempted, Then it is blocked and the response includes κ shown against the 0.8 threshold | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | PLANNED |
 | TC-013 | R8 | Given two annotators assigned to one golden set, When one annotator is actively labeling, Then the server does not expose the other annotator's labels (blind dispatch enforced server-side) | `tests/integration/test_label_form.py::test_blind_annotation_server_does_not_expose_other_labels` | integration | M3 | PLANNED |
 | TC-014 | R9 | Given a golden set already at 41% synthetic items, When a further synthetic item is added, Then the system rejects it citing the ≤40% cap | `tests/unit/golden/test_provenance.py::test_synthetic_cap_41_percent_rejected` | unit | M3 | PLANNED |
-| TC-015 | R10 | Given a new golden item near-duplicate of an existing baseline item, When it is submitted, Then the contamination check (embedding similarity + memorization probe) flags it and it is not silently admitted | `tests/unit/golden/test_contamination.py::test_near_duplicate_item_flagged_by_contamination_check` | unit | M3 | PLANNED |
+| TC-015 | R10 | Given a new golden item near-duplicate of an existing baseline item, When it is submitted, Then the contamination check (embedding similarity + memorization probe) flags it and it is not silently admitted | `tests/unit/golden/test_contamination.py::test_near_duplicate_item_flagged_by_contamination_check` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.contamination'` (contamination.py absent; M3-T03r 2026-07-04) |
+| TC-M3-07 | R10 | Given a new item whose embedding vector is cosine-similar to an existing baseline item (fixed fake embedder, similarity ≥0.9), When screen() is called, Then admitted=False and similarity is set reflecting the near-dup | `tests/unit/golden/test_contamination.py::test_near_duplicate_flagged_by_embedding_similarity` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.contamination'` (contamination.py absent; M3-T03r 2026-07-04) |
+| TC-M3-08 | R10 | Given a new item that the MemorizationProbe reports as recalled verbatim (fake probe, low-similarity embedder so similarity check would pass), When screen() is called, Then admitted=False and memorized=True | `tests/unit/golden/test_contamination.py::test_recalled_item_flagged_by_memorization_probe` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.contamination'` (contamination.py absent; M3-T03r 2026-07-04) |
 | TC-016 | R11 | Given an uncalibrated JudgeConfig, When a scoring Run is requested, Then it is refused pending calibration | `tests/unit/judge/test_calibration.py::test_uncalibrated_judge_refuses_scoring_run` | unit | M3 | PLANNED |
 | TC-017 | R11 | Given a calibrated judge whose prompt is changed, When a scoring Run is requested, Then it is refused until meta-regression recalibration passes P/R | `tests/unit/judge/test_calibration.py::test_prompt_change_forces_recalibration_before_scoring` | unit | M3 | PLANNED |
 | TC-018 | R12 | Given a judge invocation configured at temperature 0.5, When it is dispatched, Then the system refuses it (outside the 0–0.1 lock) | `tests/unit/judge/test_calibration.py::test_temperature_outside_lock_refused` | unit | M3 | PLANNED |
@@ -165,7 +167,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R7  | M3 | TC-010, TC-011, TC-M3-03 | TC-060 (U21) |
 | R8  | M3 | TC-012, TC-013 | TC-057 (U18) |
 | R9  | M3 | TC-014, TC-M3-01, TC-M3-02 | TC-058 (U19) |
-| R10 | M3 | TC-015         | TC-059 (U20) |
+| R10 | M3 | TC-015, TC-M3-07, TC-M3-08 | TC-059 (U20) |
 | R11 | M3 | TC-016, TC-017 | TC-052 (U13) |
 | R12 | M3 | TC-018         | TC-053 (U14) |
 | R13 | M4 | TC-025         | TC-054 (U15) |
@@ -183,7 +185,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 53 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 56 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08 + TC-015).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -195,4 +197,5 @@ TC-008: RED (written and confirmed failing — ModuleNotFoundError: No module na
 TC-M3-01: RED (written and confirmed failing — ImportError: cannot import name 'GoldenItem' from 'litmus.db.models' — GoldenSet/GoldenItem absent — M3-T01r 2026-07-04).
 TC-M3-02, TC-M3-03: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden' — golden package absent — M3-T01r 2026-07-04).
 TC-M3-04, TC-M3-05, TC-M3-06: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.judge' — judge package absent — M3-T02r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 77. Remaining statuses: PLANNED (not yet run in a live session).
+TC-015, TC-M3-07, TC-M3-08: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.contamination' — contamination.py absent — M3-T03r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 79. Remaining statuses: PLANNED (not yet run in a live session).
