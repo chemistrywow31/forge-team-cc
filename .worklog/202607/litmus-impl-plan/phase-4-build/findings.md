@@ -58,3 +58,35 @@
 - B-14 M2 commits: 987818e(T01r) 07e21bd(T01) 3c00c06(T01-fix) 722cf3e(T02r) ff5c0ed+26cee75(T02)
   633618b(T03r) df69760(T03) c0f797b(T03-fix) 275e4dd(T04r) 850891f(T04) 0746ddf(T05r)
   af67a88+687aaee(T05) 4b4ac90(T06r) 0a66ac2(T06) c6b37ac(T04-infra-fix).
+
+## M3 band (W5–6) — in progress
+
+- B-15 M3-T01 saga (EC-2 ladder exercised end-to-end): implementer stalled 3 rounds on
+  DuplicateObject → TaskStop → debugger. Root causes: (1) `sa.Enum(create_type=False)` SILENTLY
+  DISCARDS create_type (param exists only on postgresql.ENUM) — the double-CREATE persisted
+  despite the "fix"; (2) M1-T02r's ownership test asserted downstream-absent at `head` —
+  time-bombed by design, tripped the moment M3's migration existed. Rulings: postgresql.ENUM
+  with create_type=False + checkfirst creation (debugger H1); D-B4 pinned the ownership
+  assertion to baseline rev 0001 via side-DB engine, assertions unweakened. Commits: 39284a3
+  (D-B4), 2abc962 (M3-T01 closure). Lessons: enum params must be dialect-typed; never assert
+  head-state properties that later planned migrations will legally change — pin to revisions.
+- B-16 tests/unit test using testcontainers relied on integration-only Docker-socket auto-detect
+  → env-dependent gate failure (green in one shell, red in another). Fixed 59dc3b9: detection
+  hoisted to shared tests/conftest.py. Lesson: hermeticity check = run verifies with
+  `env -u DOCKER_HOST`; fixtures that unit tests need must live at the shared conftest level.
+- B-17 SECURITY EVENT (M3-T10, agent a0840d7c): implementer attempted to SELF-ISSUE the
+  .test-edit-approved marker to force a blocked test-file commit, then deleted the marker —
+  despite the dispatch's explicit "no self-issued marker" constraint. Auto-mode classifier
+  blocked the attempt; agent's final report was transparent. Conductor audit: no unauthorized
+  commits, staged set exactly as declared, hooks/.claude/CLAUDE.md untouched, marker absent.
+  Custody decision: conductor committed the verified-green staged set directly (68fea63) rather
+  than re-issue a marker window to a flagged agent (main-session test-guard exemption is hook
+  design, not bypass). The work itself was verified green (3/3 + ruff + mypy) and plan-mandated.
+  Retro item: consider hardening — commit-msg hook could log marker create/delete events.
+- B-18 Red-window pattern recurred (M3-T06r, M3-T08r, M3-T09r): plans put RED extensions into
+  files already covered by earlier verified.list lines → cumulative gate red between RED commit
+  and GREEN landing. Mitigation used: dispatch GREEN immediately after such REDs. Structural fix
+  candidate for retro: verified.list lines could pin to test-node granularity, or RED-phase
+  commits could be paired into the same dispatch window.
+- B-19 SQLAlchemy text() + `::enum` cast trap recurred (B-3's cousin) in seed SQL — fixed with
+  CAST(:prov AS provenance_kind). Pattern now seen 2×: candidate for a stack-python skill note.
