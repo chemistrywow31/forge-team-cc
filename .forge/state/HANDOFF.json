@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M1-T01 (scaffold, implementer, test-first=false per plan)",
+  "current_task": "M1-T03r (test-engineer, RED StandardVersion state machine)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {"id": "T0", "desc": "fix path-policy hook agent detection", "commit": "b7bad62"},
@@ -19,7 +19,9 @@
     {"id": "T0e", "desc": "spec gate approved, enter plan", "commit": "e0fba63"},
     {"id": "T0f", "desc": "test-gate verified.list mechanism (owner-approved)", "commit": "5b9249d"},
     {"id": "T0g", "desc": "full plan set round 1+2", "commit": "5f0cb81"},
-    {"id": "T0h", "desc": "plan-checker iter-1 fixes F1-F5", "commit": "3fe567c"}
+    {"id": "T0h", "desc": "plan-checker iter-1 fixes F1-F5", "commit": "3fe567c"},
+    {"id": "M1-T01", "desc": "litmus uv project scaffold", "commit": "560e159", "verify": "cd litmus && uv sync && uv run pytest tests/test_smoke.py -q && uv run ruff check src && uv run mypy src/litmus", "verify_exit": 0},
+    {"id": "M1-T02", "desc": "baseline schema + duty-separation constraint", "commit": "88ecad1", "verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q && uv run ruff check src/litmus/db", "verify_exit": 0}
   ],
   "gate_log": [
     {"gate": "spec", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q1/Q2 defaults accepted"},
@@ -52,6 +54,6 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "await /gate response for plan gate; on approve -> per Q4 answer either package-ship (merge to living specs, archive, retro) or build phase (M1-T01 first, wave=1, test-engineer RED -> implementer GREEN)",
+  "next_action": "dispatch test-engineer for M1-T03r (RED: StandardVersion state machine lifecycle guards)",
   "notes": "Plan-checker converged in 2 of max 3 iterations. Phase-3 triad complete (references/findings/decisions incl. D-P3-8..10). All planning dispatches used fresh agents per dispatch-hygiene rule."
 }

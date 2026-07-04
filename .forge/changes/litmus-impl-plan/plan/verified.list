@@ -2,3 +2,6 @@
 
 # M1-T01
 cd litmus && uv sync && uv run pytest tests/test_smoke.py -q && uv run ruff check src && uv run mypy src/litmus
+
+# M1-T02
+cd litmus && uv run pytest tests/integration/test_db_constraints.py -q && uv run ruff check src/litmus/db
