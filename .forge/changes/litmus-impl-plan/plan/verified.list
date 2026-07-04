@@ -53,3 +53,6 @@ cd litmus && uv run pytest tests/unit/golden/test_contamination.py -q && uv run 
 
 # M3-T04
 cd litmus && uv run pytest tests/unit/golden/test_kappa.py -q && uv run ruff check src/litmus/golden/kappa.py src/litmus/db/models.py && uv run mypy src/litmus/golden
+
+# M3-T05
+cd litmus && uv run pytest tests/unit/golden/test_assignment.py -q && uv run ruff check src/litmus/golden/assignment.py src/litmus/api/schemas/label.py && uv run mypy src/litmus/golden

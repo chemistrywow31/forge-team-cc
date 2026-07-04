@@ -311,6 +311,31 @@ class Annotation(Base):
 
 
 # ---------------------------------------------------------------------------
+# M3-T05 model: assignment (R8 server-controlled blind dual annotation)
+# ---------------------------------------------------------------------------
+
+
+class AssignmentRecord(Base):
+    """A server-created annotator assignment for blind dual annotation (M3-T05, R8).
+
+    blind is NOT NULL DEFAULT TRUE — every assignment created by assign_dual
+    is blind; the DB enforces that no non-blind assignment row can be written
+    without an explicit app-layer override.
+    dispatched_at records when the server created the assignment.
+    """
+
+    __tablename__ = "assignment"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    golden_set_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("golden_set.id"), nullable=False
+    )
+    annotator_id: Mapped[str] = mapped_column(Text, nullable=False)
+    blind: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    dispatched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+# ---------------------------------------------------------------------------
 # M3-T02 model: judge_calibration (R11)
 # ---------------------------------------------------------------------------
 
