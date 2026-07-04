@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M5-T09 (drills, implementer)",
+  "current_task": "M5-T11 (docs, implementer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -435,6 +435,21 @@
       "verify": "cd litmus && uv run pytest tests/a11y/test_live_prg_a11y.py -q",
       "verify_exit": 0,
       "exits": "6/6 passed / ruff All checks passed / mypy Success 86 files / test_db_constraints 3 passed"
+    },
+    {
+      "id": "M5-T09",
+      "desc": "DoD 6/7 drill scripts (dod6-keyboard-drill.md, dod7-screenreader-drill.md) + page-level acceptance suite (TC-R25-5). Drill docs committed (ae95841). Verify: 7/7 passed.",
+      "commit": "ae95841",
+      "verify": "cd litmus && uv run pytest tests/a11y/test_acceptance_pages.py -q",
+      "verify_exit": 0
+    },
+    {
+      "id": "M5-T10",
+      "desc": "acceptance-env bootstrap script + BC6 email deep-link config precondition (TC-M5-ENV-1 GREEN 7/7)",
+      "commit": "0738bb9",
+      "verify": "cd litmus && uv run pytest tests/e2e/test_acceptance_env_smoke.py -q && uv run ruff check src/litmus/config.py",
+      "verify_exit": 0,
+      "exits": "7 passed / ruff All checks passed"
     }
   ],
   "gate_log": [
