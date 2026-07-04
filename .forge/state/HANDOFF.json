@@ -310,7 +310,7 @@
     {
       "id": "M4-T05",
       "desc": "changeset approve receipt gate (R3 DoD2, R5 single-id, R6 fingerprint void)",
-      "commit": "TBD",
+      "commit": "5dda7fa",
       "verify": "cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_approve_guard.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus",
       "verify_exit": 0
     }
