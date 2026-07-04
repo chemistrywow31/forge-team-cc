@@ -1,5 +1,6 @@
 """Integration tests — SME label form: signed-capability access (M3-T07r, GREEN)
-+ append-only submit (M3-T08r, RED).
++ append-only submit (M3-T08r, RED)
++ disagreement queue after batch close (M3-T09r, RED).
 
 TC-M3-15 (R24, capability signature — M3-T07r, GREEN):
   - valid signed capability URL → HTTP 200 + <form> + rubric side-panel markup
@@ -292,12 +293,9 @@ def test_submitted_label_is_append_only(
     3. The form via GET remains accessible (read-only view) after submit.
     """
     # Step 1: final submit
-    r_submit = label_client.post(
-        f"/label/{valid_token}/submit", json=_DRAFT_SUBMIT
-    )
+    r_submit = label_client.post(f"/label/{valid_token}/submit", json=_DRAFT_SUBMIT)
     assert r_submit.status_code in (200, 201, 302), (
-        "POST /submit must succeed (2xx or PRG redirect); "
-        f"got {r_submit.status_code}"
+        f"POST /submit must succeed (2xx or PRG redirect); got {r_submit.status_code}"
     )
 
     # Step 2: attempt in-place mutation after submit — must be rejected
@@ -331,15 +329,13 @@ def test_interrupted_session_resume_via_capability_link(
     # Save draft progress (simulates partial labeling before browser close)
     r_save = label_client.patch(f"/label/{valid_token}", json=_DRAFT_INITIAL)
     assert r_save.status_code in (200, 204), (
-        "Draft save must succeed to enable interrupted-session resume; "
-        f"got {r_save.status_code}"
+        f"Draft save must succeed to enable interrupted-session resume; got {r_save.status_code}"
     )
 
     # Simulate session resume: fresh GET on the same signed link must succeed
     r_resume = label_client.get(f"/label/{valid_token}")
     assert r_resume.status_code == 200, (
-        "Same capability link MUST serve the form again after interruption "
-        "(resume via same link)"
+        "Same capability link MUST serve the form again after interruption (resume via same link)"
     )
     # Form must expose saved draft state (not an empty/reset form)
     body = r_resume.text
@@ -369,4 +365,145 @@ def test_kappa_not_computed_during_active_labeling(
     )
     assert data.get("reason") is not None, (
         "Response MUST include a reason explaining why κ is not yet computed"
+    )
+
+
+# ---------------------------------------------------------------------------
+# M3-T09r — TC-M3-17: disagreement queue after batch close (R24)
+# TC-M3-18: κ<0.6 → "needs rubric revision" action (R24)
+# ---------------------------------------------------------------------------
+#
+# Scenarios (spec-delta.md §R24, spec §8.5 — 歧見審視):
+#   1. Before batch close: queue unavailable (HTTP 409 batch-not-closed).
+#   2. After batch close: κ-failing dimension listed first; dual labels
+#      side-by-side with rubric anchors present.
+#   3. Dimension with κ<0.6: "needs rubric revision" action surfaced.
+#
+# RED anchor: GET /label/{token}/disagreement absent until M3-T09.
+# All three tests fail for the right reason (404, not import/syntax error).
+# Imports from litmus.golden.kappa (kappa.py GREEN since M3-T04) succeed.
+# ---------------------------------------------------------------------------
+
+_GS_CLOSED = "gs-disagreement-01"
+_SCOPE_CLOSED = f"task:{_GS_CLOSED}:{_ANNOTATOR_A}"
+
+# Deterministic annotation fixture: coherence disagreement (κ=-1.0, < 0.6),
+# fluency agreement (κ=1.0, passing).  TC-M3-17 ordering assertion and
+# TC-M3-18 rubric-revision flag assertion both use this fixture.
+_DISAGREE_ANNOTATIONS: list[tuple[str, str, str, str]] = [
+    ("item-1", _ANNOTATOR_A, "coherence", "PASS"),
+    ("item-1", _ANNOTATOR_B, "coherence", "FAIL"),
+    ("item-2", _ANNOTATOR_A, "coherence", "PASS"),
+    ("item-2", _ANNOTATOR_B, "coherence", "FAIL"),
+    ("item-1", _ANNOTATOR_A, "fluency", "PASS"),
+    ("item-1", _ANNOTATOR_B, "fluency", "PASS"),
+    ("item-2", _ANNOTATOR_A, "fluency", "PASS"),
+    ("item-2", _ANNOTATOR_B, "fluency", "PASS"),
+]
+
+
+@pytest.fixture()
+def valid_token_closed(capability_secret: str) -> str:
+    """Signed capability token for the closed-batch annotator-A scope, TTL 1h."""
+    return sign(scope=_SCOPE_CLOSED, ttl=3600)
+
+
+@pytest.fixture()
+def closed_batch_label_client(pg_url: str, capability_secret: str) -> TestClient:
+    """TestClient with a closed batch seeded in app.state for disagreement tests.
+
+    The batch (gs-disagreement-01) is marked closed with two dimensions:
+      - "coherence": full disagreement, κ=-1.0 (below 0.6 → rubric revision)
+      - "fluency":   full agreement,   κ=1.0  (passing)
+
+    During RED phase the disagreement route (M3-T09) is absent, so the
+    seeded state is never queried; construction verifies the import tree is
+    clean with no import/syntax errors.
+    """
+    from litmus.api.app import create_app
+    from litmus.golden.kappa import Annotation, BatchAnnotations
+
+    app = create_app(database_url=pg_url)
+    annotations = [Annotation(iid, aid, dim, lbl) for iid, aid, dim, lbl in _DISAGREE_ANNOTATIONS]
+    batch = BatchAnnotations(batch_id=_GS_CLOSED, closed=True, annotations=annotations)
+    # M3-T09 build_queue() reads from this store or DB; fixture updated at GREEN.
+    app.state.disagreement_batch = batch
+    return TestClient(app)
+
+
+def test_disagreement_queue_closed_before_batch_close(
+    label_client: TestClient,
+    valid_token: str,
+) -> None:
+    """R24 (TC-M3-17): disagreement queue unavailable before batch close.
+
+    Spec §8.5 — 歧見審視:批次關閉後開放 (opens only after batch close).
+    A fresh label_client has no batch-close event recorded; the disagreement
+    endpoint must return HTTP 409 signalling the batch is not yet closed.
+
+    RED: fails with 404 until M3-T09 implements the disagreement route.
+    """
+    response = label_client.get(f"/label/{valid_token}/disagreement")
+    assert response.status_code == 409, (
+        "Disagreement queue must return 409 when batch is not yet closed; "
+        f"got {response.status_code}"
+    )
+
+
+def test_disagreement_queue_kappa_failing_dimension_first(
+    closed_batch_label_client: TestClient,
+    valid_token_closed: str,
+) -> None:
+    """R24 (TC-M3-17): κ-failing dimension listed first; dual labels + rubric anchors.
+
+    Spec §8.5 — 歧見佇列 κ 未達維度優先; 逐題雙標並排+rubric 錨點.
+    After batch close the queue orders dimensions by κ ascending (lowest first).
+    Both annotators' labels appear side-by-side per item; rubric anchors present.
+
+    Fixture: "coherence" κ=-1.0 (failing) must precede "fluency" κ=1.0 (passing).
+
+    RED: fails with 404 until M3-T09 implements GET /label/{token}/disagreement.
+    """
+    response = closed_batch_label_client.get(f"/label/{valid_token_closed}/disagreement")
+    assert response.status_code == 200, (
+        f"Disagreement queue must return HTTP 200 after batch close; got {response.status_code}"
+    )
+    body = response.text
+    pos_coherence = body.find("coherence")
+    pos_fluency = body.find("fluency")
+    assert pos_coherence != -1, (
+        "κ-failing dimension 'coherence' must appear in the disagreement queue"
+    )
+    assert pos_fluency != -1, "Passing dimension 'fluency' must appear in the disagreement queue"
+    assert pos_coherence < pos_fluency, (
+        "κ-failing 'coherence' must appear before passing 'fluency' "
+        "(κ-ascending order per spec §8.5)"
+    )
+    # Dual labels: annotator-b's FAIL must be visible alongside annotator-a's PASS
+    assert "FAIL" in body, "Annotator-B FAIL label must appear in dual-annotator side-by-side view"
+    assert "rubric" in body.lower(), "Rubric anchors must be present in the disagreement queue HTML"
+
+
+def test_kappa_below_0_6_raises_rubric_revision_action(
+    closed_batch_label_client: TestClient,
+    valid_token_closed: str,
+) -> None:
+    """R24 (TC-M3-18): κ<0.6 dimension surfaces a 'needs rubric revision' action.
+
+    Spec §8.5 — κ<0.6 → 標記需 rubric 修訂.  Any dimension whose κ falls below
+    0.6 must be flagged with a 'needs rubric revision' marker so SMEs can
+    identify rubric problems requiring review.
+
+    Fixture: "coherence" has κ=-1.0 (< 0.6), triggering the rubric revision flag.
+
+    RED: fails with 404 until M3-T09 implements GET /label/{token}/disagreement.
+    """
+    response = closed_batch_label_client.get(f"/label/{valid_token_closed}/disagreement")
+    assert response.status_code == 200, (
+        f"Disagreement queue must return HTTP 200 after batch close; got {response.status_code}"
+    )
+    body = response.text
+    assert "revision" in body.lower(), (
+        "κ<0.6 dimension must surface 'rubric revision' action in the "
+        "disagreement queue (spec §8.5 — κ<0.6 → 標記需 rubric 修訂)"
     )

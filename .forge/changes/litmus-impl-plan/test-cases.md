@@ -78,7 +78,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-017 | R11 | Given a calibrated judge whose prompt is changed, When a scoring Run is requested, Then it is refused until meta-regression recalibration passes P/R | `tests/unit/judge/test_calibration.py::test_prompt_change_forces_recalibration_before_scoring` | unit | M3 | PLANNED |
 | TC-018 | R12 | Given a judge invocation configured at temperature 0.5, When it is dispatched, Then the system refuses it (outside the 0–0.1 lock) | `tests/unit/judge/test_calibration.py::test_temperature_outside_lock_refused` | unit | M3 | PLANNED |
 | TC-019 | R24 | Given an SME who submits a label via their signed capability link, When they attempt to edit it afterward, Then it is append-only and correction requires a new round | `tests/integration/test_label_form.py::test_submitted_label_is_append_only` | integration | M3 | RED — `POST /submit must succeed (2xx or PRG redirect); got 404` (POST /label/{token}/submit absent; seed of TC-M3-16; M3-T08r 2026-07-04) |
-| TC-020 | R24 | Given a batch that closes with a κ-failing dimension, When the disagreement queue opens, Then that dimension's dual labels appear side-by-side with rubric anchors (κ-failing dimensions appear first) | `tests/integration/test_label_form.py::test_disagreement_queue_kappa_failing_dimension_first` | integration | M3 | PLANNED |
+| TC-020 | R24 | Given a batch that closes with a κ-failing dimension, When the disagreement queue opens, Then that dimension's dual labels appear side-by-side with rubric anchors (κ-failing dimensions appear first) | `tests/integration/test_label_form.py::test_disagreement_queue_kappa_failing_dimension_first` | integration | M3 | RED — `AssertionError: Disagreement queue must return HTTP 200 after batch close; got 404` (GET /label/{token}/disagreement absent; M3-T09r 2026-07-04) |
+| TC-M3-17 | R24 | Given a batch NOT yet closed, When GET /label/{token}/disagreement is called, Then HTTP 409 (batch-not-closed); Given a closed batch with κ-failing "coherence" (κ=-1.0) and passing "fluency" (κ=1.0), When the queue is fetched, Then "coherence" appears before "fluency" with both annotators' labels and rubric anchors present | `tests/integration/test_label_form.py::test_disagreement_queue_closed_before_batch_close + ::test_disagreement_queue_kappa_failing_dimension_first` | integration | M3 | RED — `AssertionError: Disagreement queue must return 409 when batch is not yet closed; got 404` (route absent; M3-T09r 2026-07-04) |
+| TC-M3-18 | R24 | Given a closed batch with a dimension at κ=-1.0 (< 0.6), When the disagreement queue is fetched, Then the response contains a "rubric revision" marker for that dimension (spec §8.5 — κ<0.6 → 標記需 rubric 修訂) | `tests/integration/test_label_form.py::test_kappa_below_0_6_raises_rubric_revision_action` | integration | M3 | RED — `AssertionError: Disagreement queue must return HTTP 200 after batch close; got 404` (route absent; M3-T09r 2026-07-04) |
 
 ### M4 — Regression gate + backtest + inbox + Run-report skeleton (the heart)
 
@@ -189,11 +191,11 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R21 | M1 | TC-005         | TC-062 (U23) |
 | R22 | M4 | TC-032         | TC-063 (U24) |
 | R23 | M4 | TC-033         | TC-051 (U12) |
-| R24 | M3 | TC-M3-15, TC-M3-16, TC-019, TC-020 | TC-064 (U25) |
+| R24 | M3 | TC-M3-15, TC-M3-16, TC-019, TC-020, TC-M3-17, TC-M3-18 | TC-064 (U25) |
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 69 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12/15/16 + TC-013 + TC-015 + TC-019 + TC-M3-13 + TC-M3-14).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 72 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12/15/16/17/18 + TC-013 + TC-015 + TC-019 + TC-020 + TC-M3-13 + TC-M3-14).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -211,4 +213,5 @@ TC-M3-11, TC-M3-12: RED (written and confirmed failing — ModuleNotFoundError: 
 TC-010, TC-M3-13, TC-M3-14: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.domain.actor' — actor module and transition actor-param absent — M3-T06r 2026-07-04).
 TC-013, TC-M3-15: GREEN — 5/5 passed (litmus.web.* exists; M3-T07 done; confirmed M3-T08r session 2026-07-04).
 TC-019, TC-M3-16: RED (written and confirmed failing — PATCH /label/{token} → 405; POST /label/{token}/submit → 404; GET /label/{token}/kappa → 404; M3-T08r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 92. Remaining statuses: PLANNED (not yet run in a live session).
+TC-020, TC-M3-17, TC-M3-18: RED (written and confirmed failing — GET /label/{token}/disagreement absent → 404; 3 failed, 9 passed; M3-T09r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 95. Remaining statuses: PLANNED (not yet run in a live session).
