@@ -107,3 +107,6 @@ cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_inbox_reado
 
 # M4-T12
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_notifications.py -q && uv run ruff check src/litmus/api/services/notifications.py src/litmus/workers/digest_worker.py
+
+# M5-T01
+cd litmus && uv run pytest tests/unit/test_hashchain.py -q && uv run ruff check src/litmus/audit/hashchain.py
