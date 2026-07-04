@@ -86,3 +86,6 @@ cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_trigger_reg
 
 # M4-T05
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_changeset_approve_guard.py tests/integration/test_db_constraints.py -q && uv run ruff check src && uv run mypy src/litmus
+
+# M4-T06
+cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_dual_sign_override.py -q && uv run ruff check src && uv run mypy src/litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_db_constraints.py -q
