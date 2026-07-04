@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M2-T01r (RED fingerprint, test-engineer)",
+  "current_task": "M2-T03r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -118,6 +118,20 @@
       "commit": "e7c4c24",
       "verify": "cd litmus && uv run pytest tests/unit/db/test_queue_skeleton.py -q && uv run ruff check src/litmus/db/queue.py && uv run mypy src/litmus/db/queue.py",
       "verify_exit": 0
+    },
+    {
+      "id": "M2-T01",
+      "desc": "fingerprint compute + config uniqueness (GREEN)",
+      "commit": "07e21bd",
+      "verify": "cd litmus && uv run pytest tests/unit/test_fingerprint.py tests/integration/test_config_fingerprint_unique.py -q && uv run ruff check src/litmus/runner/fingerprint.py",
+      "verify_exit": 0
+    },
+    {
+      "id": "M2-T02",
+      "desc": "baseline append-only ledger + cross-fingerprint refusal (GREEN)",
+      "commit": "TBD — set after commit",
+      "verify": "cd litmus && uv run pytest tests/integration/test_baseline_append_only.py tests/integration/test_cross_fingerprint_refusal.py -q && uv run ruff check src/litmus/api/routers/baseline.py src/litmus/api/schemas/baseline.py",
+      "verify_exit": 0
     }
   ],
   "gate_log": [
@@ -163,7 +177,7 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "dispatch test-engineer M2-T01r (fingerprint RED) per m2-runner-baseline.md; wave=1 through M2-T06",
+  "next_action": "dispatch test-engineer M2-T03r per next sibling plan file",
   "blockers": [],
-  "notes": "M1 band complete 2026-07-04: R1/R2/R21 green, 8/8 cumulative verifies, exit check passed w/ documented S5 deferral. Build worklog triad maintained by conductor."
+  "notes": "M1 band complete 2026-07-04: R1/R2/R21 green, 8/8 cumulative verifies, exit check passed w/ documented S5 deferral. M2-T02 complete 2026-07-04: baseline append-only trigger + compare_fingerprints; TC-R19-a/b green."
 }

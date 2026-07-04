@@ -16,6 +16,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from litmus.api.routers import init_engine, router
+from litmus.api.routers.baseline import router as baseline_router
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -39,4 +40,5 @@ def create_app(database_url: str | None = None) -> FastAPI:
         description="Litmus evaluation governance API — §8.6 M1 scaffold",
     )
     app.include_router(router)
+    app.include_router(baseline_router)
     return app

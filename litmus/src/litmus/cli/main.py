@@ -203,7 +203,18 @@ def main(args: list[str] | None = None) -> None:
     elif ns.command == "replay":
         _stub("replay")
     elif ns.command == "baseline":
-        _stub(f"baseline {ns.baseline_verb or '(no verb)'}")
+        if ns.baseline_verb == "show":
+            from litmus.api.routers.baseline import show_baseline
+
+            result = show_baseline(fingerprint="(CLI — no fingerprint arg for show)")
+            print(result)
+        elif ns.baseline_verb == "verify" and hasattr(ns, "fingerprint"):
+            from litmus.api.routers.baseline import verify_baseline
+
+            result = verify_baseline(fingerprint=ns.fingerprint)
+            print(result)
+        else:
+            _stub(f"baseline {ns.baseline_verb or '(no verb)'}")
     elif ns.command == "audit":
         _stub(f"audit {ns.audit_verb or '(no verb)'}")
     else:
