@@ -21,8 +21,8 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from litmus.api.routers import record_approval
-from litmus.api.schemas import ApprovalRequest
+from litmus.api.routers.approvals import record_approval_guarded
+from litmus.api.schemas.approvals import ApproveRequest
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -36,25 +36,30 @@ def _stub(name: str) -> None:
 
 
 def _handle_std_approve(ns: argparse.Namespace) -> None:
-    """Wire ``std approve`` through the shared record_approval guard (Seam S1, R21).
+    """Wire ``std approve`` through the M2 receipt guard (R5, R21).
 
-    Raises SystemExit(422) when the R1 same-person CHECK fires so the CLI and
-    API surfaces share identical rejection semantics (R21, no CLI defense gap).
+    Uses ``record_approval_guarded`` from ``litmus.api.routers.approvals`` so
+    CLI and Web share identical enforcement (R21 no defense gap).  Raises
+    SystemExit on any HTTP-level rejection so CLI semantics mirror the API.
     """
-    payload = ApprovalRequest(
+    payload = ApproveRequest(
         id=uuid.UUID(str(ns.id)),
         version_token=str(ns.version_token),
         receipts=list(ns.receipt) if ns.receipt else [],
         attestation=str(ns.attestation) if ns.attestation else "",
-        approved_by=str(ns.approved_by),
-        produced_by=str(ns.produced_by),
     )
 
     db_url: str = str(ns.db_url)
     engine = create_engine(db_url)
     try:
         with Session(engine) as session:
-            record_approval(session, payload)
+            record_approval_guarded(
+                session,
+                payload,
+                approved_by=str(ns.approved_by),
+                produced_by=str(ns.produced_by),
+            )
+            session.commit()
     except HTTPException as exc:
         print(
             f"litmus: approval rejected (HTTP {exc.status_code}): {exc.detail}",
@@ -104,9 +109,7 @@ def _build_parser() -> argparse.ArgumentParser:
     approve_p.add_argument("--approved-by", required=True, help="Approver identity")
     approve_p.add_argument("--produced-by", required=True, help="Producer identity")
     approve_p.add_argument("--attestation", default="", help="Attestation text")
-    approve_p.add_argument(
-        "--db-url", required=True, metavar="URL", help="Database connection URL"
-    )
+    approve_p.add_argument("--db-url", required=True, metavar="URL", help="Database connection URL")
 
     # ------------------------------------------------------------------
     # dataset  — §8.2: label --assign | kappa | promote

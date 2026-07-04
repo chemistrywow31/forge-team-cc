@@ -16,7 +16,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from litmus.api.routers import init_engine, router
+from litmus.api.routers.approvals import router as approvals_router
 from litmus.api.routers.baseline import router as baseline_router
+from litmus.api.routers.receipts import router as receipts_router
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -37,8 +39,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI(
         title="Litmus",
         version="0.1.0",
-        description="Litmus evaluation governance API — §8.6 M1 scaffold",
+        description="Litmus evaluation governance API — §8.6 M2 receipt guard",
     )
+    # M2 routers registered first so guard endpoints take precedence over M1 stubs
+    app.include_router(approvals_router)
+    app.include_router(receipts_router)
+    # M1 stubs (kept for backward-compat; new routes shadow where paths overlap)
     app.include_router(router)
     app.include_router(baseline_router)
     return app
