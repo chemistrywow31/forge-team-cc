@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M2-T04r (test-engineer)",
+  "current_task": "M2-T06r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -160,6 +160,13 @@
       "commit": "850891f",
       "verify": "cd litmus && uv run pytest tests/integration/test_task_queue.py tests/unit/test_compose_worker.py -q && uv run ruff check src/litmus/db/queue.py src/litmus/workers/runner_worker.py",
       "verify_exit": 0
+    },
+    {
+      "id": "M2-T05",
+      "desc": "evidence-receipt guard + single-id approve (GREEN)",
+      "commit": "af67a88",
+      "verify": "cd litmus && uv run pytest tests/integration/test_approvals_api.py -q && uv run ruff check src/litmus/api/routers/approvals.py src/litmus/api/routers/receipts.py src/litmus/api/schemas/approvals.py",
+      "verify_exit": 0
     }
   ],
   "gate_log": [
@@ -205,7 +212,7 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "dispatch test-engineer M2-T05r (receipts-approvals RED tests per m2-receipts-approvals.md)",
+  "next_action": "dispatch test-engineer M2-T06r (fingerprint-change void+dismiss RED tests per m2-receipts-approvals.md)",
   "blockers": [],
   "notes": "M1 band complete 2026-07-04: R1/R2/R21 green, 8/8 cumulative verifies, exit check passed w/ documented S5 deferral. M2-T02 complete 2026-07-04: baseline append-only trigger + compare_fingerprints; TC-R19-a/b green."
 }
