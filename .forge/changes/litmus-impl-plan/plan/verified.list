@@ -29,3 +29,6 @@ cd litmus && uv run pytest tests/unit/test_fingerprint.py tests/integration/test
 
 # M2-T02
 cd litmus && uv run pytest tests/integration/test_baseline_append_only.py tests/integration/test_cross_fingerprint_refusal.py -q && uv run ruff check src/litmus/api/routers/baseline.py src/litmus/api/schemas/baseline.py
+
+# M2-T03
+cd litmus && uv run pytest tests/unit/test_adapters.py tests/integration/test_runner.py -q && uv run ruff check src/litmus/runner/runner.py src/litmus/runner/adapters/
