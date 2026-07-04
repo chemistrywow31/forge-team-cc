@@ -64,6 +64,8 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-M3-09 | R8 | Given a closed golden set labeled by 2 SMEs with κ=0.75 (hand-computed exact fixture), When promote_to_gold() is called, Then KappaBelowThresholdError is raised carrying kappa=0.75 and threshold=0.8 | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.kappa'` (kappa.py absent; M3-T04r 2026-07-04) |
 | TC-M3-10 | R8 | Given an open (not-closed) batch with valid annotation data, When compute_kappa() is called, Then BatchNotClosedError is raised and no κ value is returned (batch-boundary-only enforcement) | `tests/unit/golden/test_kappa.py::test_kappa_computed_only_at_closed_batch_boundary` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.kappa'` (kappa.py absent; M3-T04r 2026-07-04) |
 | TC-013 | R8 | Given two annotators assigned to one golden set, When one annotator is actively labeling, Then the server does not expose the other annotator's labels (blind dispatch enforced server-side) | `tests/integration/test_label_form.py::test_blind_annotation_server_does_not_expose_other_labels` | integration | M3 | PLANNED |
+| TC-M3-11 | R8 | Given a golden set with both annotators' labels seeded (deliberate disagreements on item-0 and item-1), When annotator_view(data, A) is called, Then A's own labels appear for each item and B's annotator identity/labels are structurally absent (key absent, not null or empty); AnnotatorView schema has no co_annotator/other_annotator/co_label field; symmetric for B | `tests/unit/golden/test_assignment.py::test_annotator_view_schema_has_no_co_annotator_fields` + `::test_annotator_view_for_A_contains_only_own_labels` + `::test_annotator_view_for_B_contains_only_own_labels` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.assignment'` (assignment.py absent; M3-T05r 2026-07-04) |
+| TC-M3-12 | R8 | Given a golden set id and annotator list [A, B], When assign_dual(set_id, [A, B]) is called (client supplies no co-annotator pairing), Then exactly 2 Assignment objects are returned each with blind=True, covering both annotators; Assignment schema omits co_annotator_id | `tests/unit/golden/test_assignment.py::test_assign_dual_server_creates_two_blind_assignments` + `::test_assign_dual_assignment_schema_omits_co_annotator_identity` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.assignment'` (assignment.py absent; M3-T05r 2026-07-04) |
 | TC-014 | R9 | Given a golden set already at 41% synthetic items, When a further synthetic item is added, Then the system rejects it citing the ≤40% cap | `tests/unit/golden/test_provenance.py::test_synthetic_cap_41_percent_rejected` | unit | M3 | PLANNED |
 | TC-015 | R10 | Given a new golden item near-duplicate of an existing baseline item, When it is submitted, Then the contamination check (embedding similarity + memorization probe) flags it and it is not silently admitted | `tests/unit/golden/test_contamination.py::test_near_duplicate_item_flagged_by_contamination_check` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.contamination'` (contamination.py absent; M3-T03r 2026-07-04) |
 | TC-M3-07 | R10 | Given a new item whose embedding vector is cosine-similar to an existing baseline item (fixed fake embedder, similarity ≥0.9), When screen() is called, Then admitted=False and similarity is set reflecting the near-dup | `tests/unit/golden/test_contamination.py::test_near_duplicate_flagged_by_embedding_similarity` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden.contamination'` (contamination.py absent; M3-T03r 2026-07-04) |
@@ -167,7 +169,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R5  | M2 | TC-006, TC-007 | TC-041 (U2) |
 | R6  | M2 | TC-FP-1, TC-FP-2, TC-008 | TC-047 (U8) |
 | R7  | M3 | TC-010, TC-011, TC-M3-03 | TC-060 (U21) |
-| R8  | M3 | TC-012, TC-013 | TC-057 (U18) |
+| R8  | M3 | TC-012, TC-013, TC-M3-11, TC-M3-12 | TC-057 (U18) |
 | R9  | M3 | TC-014, TC-M3-01, TC-M3-02 | TC-058 (U19) |
 | R10 | M3 | TC-015, TC-M3-07, TC-M3-08 | TC-059 (U20) |
 | R11 | M3 | TC-016, TC-017 | TC-052 (U13) |
@@ -187,7 +189,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 58 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10 + TC-015).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 62 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03/04/05/06/07/08/09/10/11/12 + TC-015).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -201,4 +203,5 @@ TC-M3-02, TC-M3-03: RED (written and confirmed failing — ModuleNotFoundError: 
 TC-M3-04, TC-M3-05, TC-M3-06: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.judge' — judge package absent — M3-T02r 2026-07-04).
 TC-015, TC-M3-07, TC-M3-08: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.contamination' — contamination.py absent — M3-T03r 2026-07-04).
 TC-012, TC-M3-09, TC-M3-10: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.kappa' — kappa.py absent — M3-T04r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 81. Remaining statuses: PLANNED (not yet run in a live session).
+TC-M3-11, TC-M3-12: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden.assignment' — assignment.py absent — M3-T05r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 85. Remaining statuses: PLANNED (not yet run in a live session).
