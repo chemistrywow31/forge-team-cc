@@ -261,6 +261,31 @@ class GoldenItem(Base):
 
 
 # ---------------------------------------------------------------------------
+# M3-T02 model: judge_calibration (R11)
+# ---------------------------------------------------------------------------
+
+
+class JudgeCalibration(Base):
+    """Calibration report for a JudgeConfig fingerprint (M3-T02, R11).
+
+    One row per calibration run.  The calibration gate (assert_scorable) checks
+    whether a passing row (passed=True) exists for the current fingerprint before
+    allowing a scoring Run.  A fingerprint change (model/prompt/param) produces a
+    new fingerprint → no passing row → scoring blocked until recalibration passes.
+    """
+
+    __tablename__ = "judge_calibration"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    judge_fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    precision: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    recall: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+# ---------------------------------------------------------------------------
 # M2-T06 ORM mapper events (R6: fingerprint-change void guard)
 # ---------------------------------------------------------------------------
 

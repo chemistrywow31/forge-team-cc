@@ -44,3 +44,6 @@ cd litmus && uv run pytest tests/integration/test_receipts.py -q && uv run ruff 
 
 # M3-T01
 cd litmus && uv run pytest tests/unit/test_golden_schema.py tests/unit/test_provenance.py -q && uv run ruff check src/litmus/golden src/litmus/db/models.py && uv run mypy src/litmus/golden
+
+# M3-T02
+cd litmus && uv run pytest tests/unit/test_judge_calibration.py tests/unit/test_judge_temperature.py -q && uv run ruff check src/litmus/judge && uv run mypy src/litmus/judge
