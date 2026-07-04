@@ -86,9 +86,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 
 | TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
 |----|-----|----------|--------------------|------|-----------|--------|
-| TC-021 | R3 | Given a ChangeSet whose regression shows a non_negotiable dimension degraded, When any state transition to approved is attempted, Then the state machine moves it to terminal failed and no further transition is possible | `tests/unit/statemachine/test_changeset_sm.py::test_non_negotiable_regression_terminal_failed_no_transition` | unit | M4 | PLANNED |
+| TC-021 | R3 | Given a ChangeSet whose regression shows a non_negotiable dimension degraded, When any state transition to approved is attempted, Then the state machine moves it to terminal failed and no further transition is possible; STRUCTURAL: TRANSITIONS table has zero outgoing edges from `failed` and no `(failed, approved)` key (table-introspection, not behavioral guard) | `tests/unit/test_changeset_sm.py::TestNonNegotiableTerminalFailed::test_non_negotiable_regression_classifies_to_failed` + `::test_failed_state_has_no_outgoing_edges_structural` + `::test_failed_to_approved_absent_from_transition_table` + `::test_transition_from_failed_raises_illegal_transition` | unit | M4 | RED — `ModuleNotFoundError: No module named 'litmus.statemachine.changeset_sm'` (changeset_sm.py absent; M4-T03r 2026-07-04) |
 | TC-022 | R3 | Given a ChangeSet in terminal failed due to non_negotiable regression, When all API endpoints are enumerated, Then no approve or override endpoint or payload accepts this ChangeSet's id | `tests/integration/test_changeset_api.py::test_no_approve_override_path_for_terminal_failed_changeset` | integration | M4 | PLANNED |
-| TC-023 | R4 | Given a degraded ChangeSet where only general dimensions degrade, When only the first signer has signed, Then the ChangeSet cannot reach approved | `tests/unit/statemachine/test_changeset_sm.py::test_single_signer_cannot_approve_degraded_changeset` | unit | M4 | PLANNED |
+| TC-023 | R4 | Given a degraded ChangeSet where only general dimensions degrade, When only the first signer has signed, Then the ChangeSet cannot reach approved | `tests/unit/test_changeset_sm.py::TestDegradedDualSignGuard::test_single_signer_cannot_approve_degraded_changeset` | unit | M4 | RED — `ModuleNotFoundError: No module named 'litmus.statemachine.changeset_sm'` (changeset_sm.py absent; M4-T03r 2026-07-04) |
 | TC-024 | R4 | Given the second signer completes their dual-sign override, When they submit, Then their reason is captured before the first signer's reason is unlocked; both reasons and the override are recorded in the audit chain and added to the sampling list | `tests/integration/test_dual_sign_override.py::test_commit_then_reveal_order_and_audit_chain_entry` | integration | M4 | PLANNED |
 | TC-025 | R13 | Given a prompt diff is declared, When the ChangeSet opens, Then a full regression Run vs the current Baseline is dispatched and a paired-difference result is produced | `tests/integration/test_changeset_trigger.py::test_prompt_diff_opens_changeset_and_full_regression_with_paired_result` | integration | M4 | PLANNED |
 | TC-026 | R14 | Given two configs compared side-by-side, When results render, Then the comparison column is a paired Δ with CI and significance — no two bare adjacent CIs are present as the comparison | `tests/unit/stats/test_paired.py::test_comparison_renders_paired_delta_ci_not_bare_cis` | unit | M4 | PLANNED |
@@ -162,7 +162,7 @@ dispatch. They MUST pass before any milestone exit is declared.
 |-----------|-------|------|
 | `approved_by ≠ produced_by` DB CHECK (R1) | TC-001 | integration |
 | M1 DDL ownership: 14 M1-owned tables present, 4 downstream-owned tables absent (F1 single-creator) | TC-066 | integration |
-| No-override transition for non_negotiable terminal (R3) | TC-021, TC-022 | unit, integration |
+| No-override transition for non_negotiable terminal (R3) — table-introspection + behavioral | TC-021 (unit structural+behavioral), TC-022 (integration API) | unit, integration |
 | Receipt-guard 422 on missing evidence (R5) | TC-006 | integration |
 
 ---
@@ -221,4 +221,5 @@ TC-019, TC-M3-16: RED (written and confirmed failing — PATCH /label/{token} �
 TC-020, TC-M3-17, TC-M3-18: RED (written and confirmed failing — GET /label/{token}/disagreement absent → 404; 3 failed, 9 passed; M3-T09r 2026-07-04).
 TC-M4-14a, TC-M4-14c: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.stats'; both test files fail at collection; M4-T01r 2026-07-04).
 TC-M4-14b, TC-M4-14d, TC-M4-14e: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.stats.bootstrap' / 'litmus.stats.resampling'; both test files fail at collection; M4-T02r 2026-07-04).
+TC-021, TC-023: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.statemachine.changeset_sm'; 1 error at collection; M4-T03r 2026-07-04). TC-021 structural path: TRANSITIONS table introspection (no outgoing edges from `failed`, no `(failed,approved)` key).
 Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 100. Remaining statuses: PLANNED (not yet run in a live session).
