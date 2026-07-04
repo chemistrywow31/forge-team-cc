@@ -18,6 +18,7 @@ dependencies = [
     "testcontainers[postgres]>=4.7",
     "uvicorn>=0.30",
     "jinja2>=3.1",
+    "scipy>=1.18.0",
 ]
 
 [project.scripts]
