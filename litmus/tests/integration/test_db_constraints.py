@@ -125,7 +125,8 @@ def test_same_person_approval_db_rejected(db_engine: sa.Engine) -> None:
     with db_engine.connect() as conn:
         count = conn.execute(
             text(
-                "SELECT count(*) FROM approval WHERE approved_by = 'alice' AND produced_by = 'alice'"
+                "SELECT count(*) FROM approval"
+                " WHERE approved_by = 'alice' AND produced_by = 'alice'"
             )
         ).scalar()
     assert count == 0, "Same-person approval row must not persist after CHECK violation"
@@ -147,9 +148,7 @@ def test_m1_tables_present_and_downstream_tables_absent(db_engine: sa.Engine) ->
     actual: set[str] = set(inspector.get_table_names())
 
     missing_m1 = M1_OWNED_TABLES - actual
-    assert not missing_m1, (
-        f"Baseline migration is missing M1-owned tables: {sorted(missing_m1)}"
-    )
+    assert not missing_m1, f"Baseline migration is missing M1-owned tables: {sorted(missing_m1)}"
 
     present_downstream = DOWNSTREAM_OWNED_TABLES & actual
     assert not present_downstream, (
@@ -198,22 +197,18 @@ def test_single_person_org_audit_tag(db_engine: sa.Engine) -> None:
                 VALUES
                     (:audit_id, 1, 'genesis',
                      encode(sha256(('genesis' || :payload)::bytea), 'hex'),
-                     :payload::jsonb, false, 'none')
+                     CAST(:payload AS jsonb), false, 'none')
                 """
             ),
             {
                 "audit_id": audit_id,
-                "payload": '{"action":"approval","org_size":1,"approval_id":"'
-                + approval_id
-                + '"}',
+                "payload": '{"action":"approval","org_size":1,"approval_id":"' + approval_id + '"}',
             },
         )
 
     with db_engine.connect() as conn:
         row = conn.execute(
-            text(
-                "SELECT separation_of_duties, sampling_audit FROM audit_record WHERE id = :id"
-            ),
+            text("SELECT separation_of_duties, sampling_audit FROM audit_record WHERE id = :id"),
             {"id": audit_id},
         ).fetchone()
 
@@ -223,6 +218,4 @@ def test_single_person_org_audit_tag(db_engine: sa.Engine) -> None:
     assert sep_duties is False, (
         f"separation_of_duties must be false for 1-person org, got {sep_duties!r}"
     )
-    assert sampling == "none", (
-        f"sampling_audit must be 'none' for 1-person org, got {sampling!r}"
-    )
+    assert sampling == "none", f"sampling_audit must be 'none' for 1-person org, got {sampling!r}"
