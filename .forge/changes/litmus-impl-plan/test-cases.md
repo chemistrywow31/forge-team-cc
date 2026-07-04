@@ -52,6 +52,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 
 | TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
 |----|-----|----------|--------------------|------|-----------|--------|
+| TC-M3-01 | R9 | Given the golden_item table with provenance NOT NULL, When INSERT is attempted with provenance=NULL, Then IntegrityError is raised and no row is persisted | `tests/unit/test_golden_schema.py::test_golden_item_provenance_null_raises_integrity_error` | unit | M3 | RED — `ImportError: cannot import name 'GoldenItem' from 'litmus.db.models'` (GoldenSet/GoldenItem absent; M3-T01r 2026-07-04) |
+| TC-M3-02 | R9 | Given a golden set where 4 of 10 items are synthetic (=40%), When enforce_synthetic_cap() is called for a further synthetic item, Then ValueError is raised citing the ≤40% cap | `tests/unit/test_provenance.py::test_synthetic_cap_41_percent_rejected` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden'` (golden package absent; M3-T01r 2026-07-04) |
+| TC-M3-03 | R7 | Given a GoldenItem ground_truth is being set, When the writer account kind is 'ai' or 'service', Then ValueError is raised; when 'human_sme', it is accepted | `tests/unit/test_provenance.py::test_ground_truth_writer_must_be_human_sme` | unit | M3 | RED — `ModuleNotFoundError: No module named 'litmus.golden'` (golden package absent; M3-T01r 2026-07-04) |
 | TC-010 | R7 | Given an AI-authored Spec draft in in_review, When advancement is attempted without a human Owner sign-off, Then it is blocked and cannot self-advance | `tests/unit/statemachine/test_standard_version_sm.py::test_ai_draft_blocked_past_in_review_without_human` | unit | M3 | PLANNED |
 | TC-011 | R7 | Given a GoldenItem whose ground_truth is being set, When the writer is an AI or service account, Then the system rejects the write (human SME account required) | `tests/unit/golden/test_provenance.py::test_ground_truth_writer_must_be_human_sme` | unit | M3 | PLANNED |
 | TC-012 | R8 | Given a golden set labeled by 2 SMEs with κ=0.75, When silver→gold promotion is attempted, Then it is blocked and the response includes κ shown against the 0.8 threshold | `tests/unit/golden/test_kappa.py::test_kappa_below_threshold_blocks_gold_promotion` | unit | M3 | PLANNED |
@@ -156,9 +159,9 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R4  | M4 | TC-023, TC-024 | TC-049 (U10) |
 | R5  | M2 | TC-006, TC-007 | TC-041 (U2) |
 | R6  | M2 | TC-FP-1, TC-FP-2, TC-008 | TC-047 (U8) |
-| R7  | M3 | TC-010, TC-011 | TC-060 (U21) |
+| R7  | M3 | TC-010, TC-011, TC-M3-03 | TC-060 (U21) |
 | R8  | M3 | TC-012, TC-013 | TC-057 (U18) |
-| R9  | M3 | TC-014         | TC-058 (U19) |
+| R9  | M3 | TC-014, TC-M3-01, TC-M3-02 | TC-058 (U19) |
 | R10 | M3 | TC-015         | TC-059 (U20) |
 | R11 | M3 | TC-016, TC-017 | TC-052 (U13) |
 | R12 | M3 | TC-018         | TC-053 (U14) |
@@ -177,7 +180,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 47 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 50 (TC-001–TC-039 + TC-066 + TC-FP-1/2/3 + TC-R19-a + TC-R19-b + TC-M3-01/02/03).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
 TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
@@ -186,4 +189,6 @@ TC-R19-a: RED (written and confirmed failing — Failed: DID NOT RAISE DBAPIErro
 TC-R19-b: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.api.routers.baseline' — no refusal path; M2-T02r 2026-07-04).
 TC-006, TC-007: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.api.routers.approvals' — routers absent; M2-T05r 2026-07-04).
 TC-008: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.runner.receipts' — runner.receipts absent; M2-T06r 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 71. Remaining statuses: PLANNED (not yet run in a live session).
+TC-M3-01: RED (written and confirmed failing — ImportError: cannot import name 'GoldenItem' from 'litmus.db.models' — GoldenSet/GoldenItem absent — M3-T01r 2026-07-04).
+TC-M3-02, TC-M3-03: RED (written and confirmed failing — ModuleNotFoundError: No module named 'litmus.golden' — golden package absent — M3-T01r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 74. Remaining statuses: PLANNED (not yet run in a live session).
