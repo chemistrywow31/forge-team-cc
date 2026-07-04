@@ -1,2 +1,0 @@
-# M2-T01
-cd litmus && uv run pytest tests/unit/test_fingerprint.py tests/integration/test_config_fingerprint_unique.py -q && uv run ruff check src/litmus/runner/fingerprint.py

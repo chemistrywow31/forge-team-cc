@@ -23,3 +23,6 @@ cd litmus && bash -n scripts/dev-bootstrap.sh && bash -n scripts/migrate.sh && b
 
 # M1-T08
 cd litmus && uv run pytest tests/unit/db/test_queue_skeleton.py -q && uv run ruff check src/litmus/db/queue.py && uv run mypy src/litmus/db/queue.py
+
+# M2-T01
+cd litmus && uv run pytest tests/unit/test_fingerprint.py tests/integration/test_config_fingerprint_unique.py -q && uv run ruff check src/litmus/runner/fingerprint.py
