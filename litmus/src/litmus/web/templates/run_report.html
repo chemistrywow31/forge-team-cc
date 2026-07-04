@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run Report — {{ result.run_id }}</title>
+</head>
+<body>
+  <main class="litmus-run-report">
+    <h1>Run Report</h1>
+
+    <!-- Cost figure — present on every report (R16) -->
+    <div class="run-meta">
+      <span data-cost="{{ result.cost_so_far }}">
+        Cumulative cost: {{ result.cost_so_far }}
+      </span>
+      <span>Status: {{ result.status }}</span>
+    </div>
+
+    <!-- Tier ①: per-non_negotiable-slice×dimension verdicts (R23 §8.4)
+         Each block carries all three required attributes:
+           data-verdict-conclusion, data-verdict-effect-size, data-verdict-stamp
+    -->
+    <section data-section="verdicts" aria-labelledby="verdicts-heading">
+      <h2 id="verdicts-heading">Slice Gate Verdicts</h2>
+      {% for v in result.non_negotiable_verdicts %}
+      <div class="verdict-block"
+           data-slice="{{ v.slice_name }}"
+           data-dimension="{{ v.dimension }}"
+           data-verdict-conclusion="{{ v.paired_conclusion }}"
+           data-verdict-effect-size="{{ v.effect_size }}"
+           data-verdict-stamp="{{ v.verdict_stamp }}">
+        <strong>{{ v.slice_name }} / {{ v.dimension }}</strong>:
+        {{ v.verdict_stamp }} &mdash; {{ v.paired_conclusion }} ({{ v.effect_size }})
+      </div>
+      {% endfor %}
+    </section>
+
+    <!-- Tier ②: general-dimension anomalies -->
+    <section data-section="anomalies" aria-labelledby="anomalies-heading">
+      <h2 id="anomalies-heading">Anomalies</h2>
+      {% if result.anomalies %}
+        {% for a in result.anomalies %}
+        <div class="anomaly-block" data-slice="{{ a.slice_name }}">
+          <strong>{{ a.slice_name }}</strong>: {{ a.anomaly_note }}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p>No anomalies detected.</p>
+      {% endif %}
+    </section>
+
+    <!-- Tier ③: full matrix — aggregate row last, collapsed, navigation-only (R23 §8.4)
+         Paired Δ column is the SOLE comparison column (§5.2).
+         Bare CI columns without Δ are never emitted.
+    -->
+    <section data-section="matrix" aria-labelledby="matrix-heading">
+      <h2 id="matrix-heading">Full Evaluation Matrix</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Slice</th>
+            <th scope="col">Dimension</th>
+            <th scope="col" data-col="paired-delta">
+              Paired &Delta; (CI + significance)
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in non_agg %}
+          <tr data-row="{{ row.slice_name }}">
+            <td>{{ row.slice_name }}</td>
+            <td>{{ row.dimension }}</td>
+            <td data-col="paired-delta">
+              {% if result.paired_delta %}
+              &Delta;={{ result.paired_delta.delta }}
+              (CI [{{ result.paired_delta.ci_lower }}, {{ result.paired_delta.ci_upper }}])
+              {% if result.paired_delta.significant %}significant{% endif %}
+              {% else %}
+              &mdash;
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- Aggregate row: last, collapsed in <details>, labeled navigation-only (R23) -->
+      {% for row in agg_rows %}
+      <details>
+        <summary>aggregate (navigation only, not the decision basis)</summary>
+        <div data-row="{{ row.slice_name }}" class="aggregate-row">
+          <span class="agg-label">navigation only &mdash; not the decision basis</span>
+          <span>Score: {{ row.score }}
+            (CI [{{ row.ci_lower }}, {{ row.ci_upper }}])</span>
+        </div>
+      </details>
+      {% endfor %}
+    </section>
+
+  </main>
+</body>
+</html>
