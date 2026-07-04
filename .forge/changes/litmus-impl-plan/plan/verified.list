@@ -74,3 +74,6 @@ cd litmus && uv run pytest tests/integration/test_seed_synthetic.py -q && uv run
 
 # M4-T01
 cd litmus && uv run pytest tests/unit/test_paired.py tests/unit/test_ci.py -q && uv run ruff check src/litmus/stats/paired.py src/litmus/stats/ci.py
+
+# M4-T02
+cd litmus && uv run pytest tests/unit/test_bootstrap.py tests/unit/test_resampling.py -q && uv run ruff check src/litmus/stats/bootstrap.py src/litmus/stats/resampling.py
