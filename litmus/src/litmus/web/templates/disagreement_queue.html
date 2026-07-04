@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disagreement Queue — {{ batch_id }}</title>
+</head>
+<body>
+  <div class="litmus-layout">
+
+    <!-- Rubric side panel (spec §8.5 — rubric 錨點; works without JS) -->
+    <aside id="rubric-panel" aria-labelledby="rubric-heading">
+      <h2 id="rubric-heading">Rubric Reference</h2>
+      <p>Use the rubric anchors below to review each dimension during disagreement resolution.</p>
+      <nav aria-label="Rubric dimension anchors">
+        <ul id="rubric-anchor-list">
+          {% for dq in queue %}
+          <li>
+            <a href="#dim-{{ dq.dimension | lower | replace(' ', '-') }}-rubric"
+               aria-label="Rubric anchor for {{ dq.dimension }}">
+              {{ dq.dimension }}
+              {% if dq.needs_rubric_revision %}
+              <span aria-label="needs rubric revision">(revision needed)</span>
+              {% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main disagreement review area -->
+    <main>
+      <h1>Disagreement Queue</h1>
+      <p>Batch: <strong>{{ batch_id }}</strong></p>
+      <p>Dimensions are ordered by &kappa; ascending (&kappa;-failing dimensions listed first).</p>
+
+      {% for dq in queue %}
+      <section class="dimension-block"
+               id="dim-{{ dq.dimension | lower | replace(' ', '-') }}"
+               aria-labelledby="dim-{{ dq.dimension | lower | replace(' ', '-') }}-heading">
+
+        <h2 id="dim-{{ dq.dimension | lower | replace(' ', '-') }}-heading">
+          Dimension: {{ dq.dimension }}
+          <span class="kappa-value" aria-label="kappa value">(&kappa;&nbsp;=&nbsp;{{ "%.3f" | format(dq.kappa) }})</span>
+        </h2>
+
+        {% if dq.needs_rubric_revision %}
+        <div class="rubric-revision-action"
+             role="alert"
+             aria-live="polite">
+          <strong>Action required: needs rubric revision</strong>
+          &mdash; &kappa;&nbsp;=&nbsp;{{ "%.3f" | format(dq.kappa) }} is below the 0.6 threshold.
+          This dimension requires SME rubric revision (spec §8.5 &mdash; &kappa;&lt;0.6 &rarr; 標記需 rubric 修訂; see §9.4).
+        </div>
+        {% endif %}
+
+        <!-- Rubric anchor for this dimension (spec §8.5 — rubric 錨點) -->
+        <div id="dim-{{ dq.dimension | lower | replace(' ', '-') }}-rubric"
+             class="rubric-anchor">
+          <a href="#dim-{{ dq.dimension | lower | replace(' ', '-') }}-rubric"
+             aria-label="Rubric anchor: {{ dq.dimension }}">
+            Rubric: {{ dq.dimension }}
+          </a>
+        </div>
+
+        <!-- Dual-annotator side-by-side view (spec §8.5 — 逐題雙標並排) -->
+        <table class="dual-label-table"
+               aria-label="Dual annotations for {{ dq.dimension }}">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">
+                {% if dq.items %}{{ dq.items[0].annotator_a }}{% else %}Annotator A{% endif %}
+              </th>
+              <th scope="col">
+                {% if dq.items %}{{ dq.items[0].annotator_b }}{% else %}Annotator B{% endif %}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in dq.items %}
+            <tr>
+              <td>{{ item.item_id }}</td>
+              <td class="label-a">{{ item.label_a }}</td>
+              <td class="label-b">{{ item.label_b }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+      </section>
+      {% endfor %}
+
+    </main>
+  </div>
+</body>
+</html>
