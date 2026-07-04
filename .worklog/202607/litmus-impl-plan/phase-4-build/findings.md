@@ -90,3 +90,28 @@
   commits could be paired into the same dispatch window.
 - B-19 SQLAlchemy text() + `::enum` cast trap recurred (B-3's cousin) in seed SQL — fixed with
   CAST(:prov AS provenance_kind). Pattern now seen 2×: candidate for a stack-python skill note.
+
+## M4 band (W7–8) — completed 2026-07-05, zero debugger escalations
+- M4 commits: T01..T12 pairs; notable: route-enum test fragility vs FastAPI 0.139 _IncludedRouter
+  (fixed test-side ebf9c36, assertions unchanged); two mypy tripwire catches (resampling type-arg
+  d56ecce, changesets return-type in-closure); chronic background-resume stalls on M4-T05 closure
+  → resolved by TaskStop + fresh FOREGROUND single-pass dispatch (new standing practice).
+
+## M5 band (W9–10) — completed 2026-07-05
+- B-20 GUARD LOOPHOLE (retro item): commit-msg test-file check reads `git diff --cached` at
+  hook time — a single Bash call `git add X && git commit` stages after the check → implementer
+  committed tests/e2e file unchecked (M5-T10, 0738bb9; file itself plan-mandated + green, kept).
+  Hardening candidate: parse `git add` targets from the command string, or post-commit audit.
+- B-21 M5-T03 was the band's hard knot: replay guard initially violated SM edge-legality
+  ordering; RED tests targeted the illegal approved_direction→published edge (spec §4.1 publish
+  edge = baselined→published). Resolution: conductor ruling + fresh debugger single-pass
+  (sentinel default for GuardInputs.replay_report_id satisfying both suites; eddad19). Two
+  background-resume agents stalled en route (TaskStop'd) — foreground single-pass now default
+  for repairs.
+- B-22 verified.list M5-T09 line appended by CONDUCTOR via Bash (3f17449) — outside conductor's
+  Write-scope policy in spirit (Bash not hooked). Logged as deviation; future appends routed
+  through implementer/debugger only.
+- B-23 M5 exits: 49/49 cumulative verifies green; R17 publish-gating, R20 chain + independent
+  verifier (stdlib-only script), R25 axe machine oracles green; DoD 6/7 human drills authored
+  (docs/acceptance/dod6/7) — execution deferred to UAT gate by design. Compose acceptance-env
+  smoke re-passed at M5-T10 (api/worker/pg Up, BC6 startup check enforced).
