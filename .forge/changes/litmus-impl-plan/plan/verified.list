@@ -95,3 +95,9 @@ cd litmus && uv run pytest tests/integration/test_smoke_layering.py -q && uv run
 
 # M4-T08
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_canary.py -q && uv run ruff check src/litmus/api/services/canary.py src/litmus/workers/canary_worker.py
+
+# M4-T09
+cd litmus && uv run pytest tests/integration/test_run_report.py -q && uv run ruff check src/litmus/api/services/report_render.py src/litmus/api/routers/reports.py
+
+# M4-T10
+cd litmus && uv run pytest tests/integration/test_crossmodel.py -q && uv run ruff check src/litmus/stats/crossmodel.py
