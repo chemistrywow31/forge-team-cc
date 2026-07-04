@@ -266,6 +266,51 @@ class GoldenItem(Base):
 
 
 # ---------------------------------------------------------------------------
+# M3-T04 models: annotation_batch / annotation (R8)
+# ---------------------------------------------------------------------------
+
+
+class AnnotationBatch(Base):
+    """A closed annotation round for a GoldenSet (M3-T04, R8).
+
+    closed_at NULL means the batch is still open; κ computation is refused
+    on open batches (R8 batch-boundary-only).
+    """
+
+    __tablename__ = "annotation_batch"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    golden_set_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("golden_set.id"), nullable=False
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Annotation(Base):
+    """One annotator's label for one golden item on one dimension (M3-T04, R8).
+
+    Labels are stored as a scalar ``label`` column (not JSONB) so the κ
+    computation can group and compare them without deserialization.
+    round: annotation round number (1-indexed) within the batch.
+    """
+
+    __tablename__ = "annotation"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    golden_item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("golden_item.id"), nullable=False
+    )
+    annotator_id: Mapped[str] = mapped_column(Text, nullable=False)
+    dimension: Mapped[str] = mapped_column(Text, nullable=False)
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    round: Mapped[int] = mapped_column(Integer, nullable=False)
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("annotation_batch.id"), nullable=False
+    )
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+# ---------------------------------------------------------------------------
 # M3-T02 model: judge_calibration (R11)
 # ---------------------------------------------------------------------------
 
