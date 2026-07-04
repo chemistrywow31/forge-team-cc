@@ -12,6 +12,5 @@ uv sync
 # Step 3: Run Alembic migrations to bring the schema to head.
 "$SCRIPT_DIR/migrate.sh"
 
-# Step 4: Seed synthetic standard dataset.
-# TODO (M3 — roadmap §6 Q2): uncomment when seed-synthetic-standard.py ships.
-# uv run python scripts/seed-synthetic-standard.py
+# Step 4: Seed synthetic standard dataset (roadmap §6 Q2, M3-T10).
+uv run python scripts/seed-synthetic-standard.py

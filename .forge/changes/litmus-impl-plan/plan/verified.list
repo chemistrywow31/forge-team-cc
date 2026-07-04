@@ -68,3 +68,6 @@ cd litmus && uv run pytest tests/integration/test_label_form.py -q && uv run ruf
 
 # M3-T09
 cd litmus && uv run pytest tests/integration/test_label_form.py -q && uv run ruff check src/litmus/web/disagreement.py && uv run mypy src/litmus/web
+
+# M3-T10
+cd litmus && uv run pytest tests/integration/test_seed_synthetic.py -q && uv run ruff check src/litmus/golden/seed.py && uv run mypy src/litmus/golden
