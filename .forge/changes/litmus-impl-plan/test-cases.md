@@ -84,8 +84,10 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 |----|-----|----------|--------------------|------|-----------|--------|
 | TC-036 | R17 | Given a StandardVersion in approved_direction, When publish is attempted without a completed 30-day replay report, Then publish is blocked until the replay report (flip rate + flip distribution + interception-rate change) is produced | `tests/integration/test_replay.py::test_publish_blocked_until_30_day_replay_produced` | integration | M5 | PLANNED |
 | TC-037 | R20 | Given a sequence of governance actions with SHA-256-linked audit records, When litmus audit export runs and the chain is verified by a standalone verifier, Then verification passes; when one record is then tampered, Then re-verification fails exactly at the tampered link | `tests/integration/test_audit.py::test_audit_chain_tamper_fails_at_tampered_link` | integration | M5 | PLANNED |
-| TC-038 | R25 | Given a keyboard-only user, When they navigate inbox → evidence → attestation → approve/return, Then the entire flow completes without a mouse | `uat.md::U6` | drill | M5 | PLANNED |
-| TC-039 | R25 | Given a screen-reader user on the four governance pages plus label form, When diff add/del, PASS/FAIL verdicts, guard status, and async-completion events occur, Then each is perceivable via text/ARIA (not color alone) | `uat.md::U7` | drill | M5 | PLANNED |
+| TC-038 | R25 | Given the governance pages render approval-class actions with async-completion events, When axe-playwright-python runs DOM + axe headless assertions (M5-T08), Then an aria-live=polite region exists for run-complete/approval-arrived/guard-met, each htmx swap declares a focus-landing target, approval forms submit as full-page PRG, and no enable condition is gated on scroll position or dwell time | `tests/a11y/test_live_prg_a11y.py::test_aria_live_prg_focus_no_scroll_gating` | e2e | M5 | PLANNED |
+| TC-039 | R25 | Given diff and verdict components are rendered to static HTML, When axe-playwright-python runs DOM + axe headless assertions (M5-T07), Then diff add/del encode semantic ins/del + per-line +/− prefix + icon (triple signal; unified mode is the AT/narrow default; jump-to-next-change key exists), verdict PASS/FAIL encodes text+icon+color (regression shows numeric value+▼), and axe reports zero color-contrast/name-role-value violations | `tests/a11y/test_diff_verdict_a11y.py::test_diff_verdict_triple_encoding` | e2e | M5 | PLANNED |
+
+**Owner ruling 2026-07-04 (Q3)**: TC-038 and TC-039 are the build-phase machine oracle (axe-playwright-python); human drill cases TC-045 (U6) and TC-046 (U7) remain the sole DoD 6/7 acceptance-verdict authority and are not superseded by the automated scan.
 
 ---
 
@@ -165,9 +167,9 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R22 | M4 | TC-032         | TC-063 (U24) |
 | R23 | M4 | TC-033         | TC-051 (U12) |
 | R24 | M3 | TC-019, TC-020 | TC-064 (U25) |
-| R25 | M5 | TC-038, TC-039 (drill) | TC-045 (U6), TC-046 (U7) |
+| R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (planning seed): requirements covered 26/26. Automated cases: 39 (TC-001–TC-039).
-Drill cases: 26 (TC-040–TC-065). Total: 65. All statuses = PLANNED — no GREEN or RED claims
+Coverage verdict (planning seed): requirements covered 26/26. Automated cases: 41 (TC-001–TC-039 e2e, of which TC-038/TC-039 are axe-playwright-python machine oracles per owner ruling 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046 which are DoD 6/7 verdict authority, not general drill cases). Total: 65. All statuses = PLANNED — no GREEN or RED claims
 made here; all status changes require a live test run in the same session (forge-test-cases §Rules).

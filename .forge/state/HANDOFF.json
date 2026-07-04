@@ -32,9 +32,10 @@
       ".forge/changes/litmus-impl-plan/test-cases.md"
     ],
     "review_trail": "plan-checker iter-1 REJECT (5 fixes) -> P3.7 applied (commit 3fe567c) -> iter-2 APPROVED 8/8; evidence in .worklog/202607/litmus-impl-plan/phase-3-plan/findings.md",
-    "open_questions": [
-      "Q3 R25 oracle: promote TC-038/039 to automated e2e (axe-core) alongside human drills? (recommended: yes, drills stay the DoD 6/7 authority)",
-      "Q4 next step after this gate: (a) package-ship — assemble/archive the planning package for a downstream team per original brief, or (b) proceed to build — this team executes M1-M5 with TDD"
+    "open_questions": [],
+    "resolved_at_gate": [
+      "Q3 RULED (owner, 2026-07-04): TC-038/039 promoted to e2e w/ axe-core oracle; U6/U7 human drills remain DoD 6/7 authority. Applied to test-cases.md by fresh test-engineer (ae1b1819).",
+      "Q4 RULED (owner, 2026-07-04): option (b) — this team IS the dev team; on gate approval proceed to build phase M1-T01 (wave=1, RED first)."
     ],
     "legal_verbs": "/gate approve | revise | reject | guide | cloud | abort"
   },
