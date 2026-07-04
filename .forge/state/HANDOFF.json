@@ -129,7 +129,7 @@
     {
       "id": "M2-T02",
       "desc": "baseline append-only ledger + cross-fingerprint refusal (GREEN)",
-      "commit": "TBD — set after commit",
+      "commit": "ff5c0ed",
       "verify": "cd litmus && uv run pytest tests/integration/test_baseline_append_only.py tests/integration/test_cross_fingerprint_refusal.py -q && uv run ruff check src/litmus/api/routers/baseline.py src/litmus/api/schemas/baseline.py",
       "verify_exit": 0
     }
