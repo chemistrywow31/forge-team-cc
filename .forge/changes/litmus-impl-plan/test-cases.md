@@ -27,8 +27,9 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 
 | TC | Req | Scenario | Test (file::name) | Type | Milestone | Status |
 |----|-----|----------|--------------------|------|-----------|--------|
-| TC-001 | R1 | Given an approval row where approved_by = produced_by, When the DB write is attempted, Then the CHECK constraint rejects it and no state transition occurs | `tests/unit/db/test_approval_constraint.py::test_same_person_approval_db_rejected` | unit | M1 | PLANNED |
-| TC-002 | R1 | Given a 1-person deployment records any approval, When the audit record is written, Then it carries separation_of_duties:false and sampling_audit:none | `tests/integration/test_approval_audit.py::test_single_person_org_audit_tag` | integration | M1 | PLANNED |
+| TC-001 | R1 | Given an approval row where approved_by = produced_by, When the DB write is attempted, Then the CHECK constraint rejects it and no state transition occurs | `tests/integration/test_db_constraints.py::test_same_person_approval_db_rejected` | integration | M1 | RED — `RuntimeError: alembic upgrade head failed: No 'script_location' key found in configuration` (alembic.ini absent; M1-T02r 2026-07-04) |
+| TC-002 | R1 | Given a 1-person deployment records any approval, When the audit record is written, Then it carries separation_of_duties:false and sampling_audit:none | `tests/integration/test_db_constraints.py::test_single_person_org_audit_tag` | integration | M1 | RED — `RuntimeError: alembic upgrade head failed: No 'script_location' key found in configuration` (alembic.ini absent; M1-T02r 2026-07-04) |
+| TC-066 | R1 | Given the baseline migration runs, When DB tables are introspected, Then exactly the 14 M1-owned tables exist and none of the 4 downstream-owned tables (golden_set, golden_item, judge_calibration, event) are present | `tests/integration/test_db_constraints.py::test_m1_tables_present_and_downstream_tables_absent` | integration | M1 | RED — `RuntimeError: alembic upgrade head failed: No 'script_location' key found in configuration` (alembic.ini absent; M1-T02r 2026-07-04) |
 | TC-003 | R2 | Given a StandardVersion in approved_direction, When a caller requests transition directly to published, Then the state machine rejects it and state is unchanged | `tests/unit/statemachine/test_standard_version_sm.py::test_illegal_transition_approved_direction_to_published` | unit | M1 | PLANNED |
 | TC-004 | R2 | Given a StandardVersion in calibrating with κ=0.7, When promotion to baselined is attempted, Then the guard fails (κ<0.8) and state remains calibrating | `tests/unit/statemachine/test_standard_version_sm.py::test_kappa_guard_blocks_baselined` | unit | M1 | PLANNED |
 | TC-005 | R21 | Given a guarded action (e.g. approve), When attempted via CLI and via Web, Then the identical API/DB guard applies and the outcome is the same for both | `tests/integration/test_cli_web_parity.py::test_guarded_action_identical_outcome_cli_and_web` | integration | M1 | PLANNED |
@@ -131,7 +132,8 @@ dispatch. They MUST pass before any milestone exit is declared.
 
 | Invariant | TC(s) | Type |
 |-----------|-------|------|
-| `approved_by ≠ produced_by` DB CHECK (R1) | TC-001 | unit |
+| `approved_by ≠ produced_by` DB CHECK (R1) | TC-001 | integration |
+| M1 DDL ownership: 14 M1-owned tables present, 4 downstream-owned tables absent (F1 single-creator) | TC-066 | integration |
 | No-override transition for non_negotiable terminal (R3) | TC-021, TC-022 | unit, integration |
 | Receipt-guard 422 on missing evidence (R5) | TC-006 | integration |
 
@@ -143,7 +145,7 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 
 | Req | Milestone | Automated TC(s) | UAT Drill TC(s) |
 |-----|-----------|-----------------|-----------------|
-| R1  | M1 | TC-001, TC-002 | TC-041 (U2) |
+| R1  | M1 | TC-001, TC-002, TC-066 | TC-041 (U2) |
 | R2  | M1 | TC-003, TC-004 | TC-048 (U9) |
 | R3  | M4 | TC-021, TC-022 | TC-040 (U1) |
 | R4  | M4 | TC-023, TC-024 | TC-049 (U10) |
@@ -170,6 +172,6 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 | R25 | M5 | TC-038, TC-039 (e2e axe oracle) | TC-045 (U6), TC-046 (U7) |
 | R26 | M4 | TC-034, TC-035 | TC-065 (U26) |
 
-Coverage verdict (planning seed): requirements covered 26/26. Automated cases: 41 (TC-001–TC-039 e2e, of which TC-038/TC-039 are axe-playwright-python machine oracles per owner ruling 2026-07-04).
-Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046 which are DoD 6/7 verdict authority, not general drill cases). Total: 65. All statuses = PLANNED — no GREEN or RED claims
-made here; all status changes require a live test run in the same session (forge-test-cases §Rules).
+Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 42 (TC-001–TC-039 + TC-066).
+TC-001, TC-002, TC-066: RED (written and confirmed failing for the right reason — alembic.ini absent — in session M1-T02r 2026-07-04).
+Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 66. Remaining statuses: PLANNED (not yet run in a live session).
