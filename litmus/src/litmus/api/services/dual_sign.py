@@ -20,8 +20,6 @@ Source: spec-delta.md §R4; plan m4c-approve-gate.md M4-T06; design.md §"Data m
 
 from __future__ import annotations
 
-import hashlib
-import json
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -31,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from litmus.audit.hashchain import _compute_hash
 from litmus.db.models import AuditRecord, Changeset
 
 # ---------------------------------------------------------------------------
@@ -60,10 +59,6 @@ class DualSignResult:
 _STATE_KEY = "dual_sign"
 
 
-def _sha256_hex(data: str) -> str:
-    return hashlib.sha256(data.encode()).hexdigest()
-
-
 def _next_seq_and_prev(session: Session) -> tuple[int, str]:
     """Return (next_seq, prev_hash) for appending a new AuditRecord.
 
@@ -87,8 +82,7 @@ def _append_audit(
 ) -> None:
     """Append one record to the SHA-256 AuditRecord chain (R20)."""
     seq, prev_hash = _next_seq_and_prev(session)
-    payload_str = json.dumps(payload, sort_keys=True)
-    this_hash = _sha256_hex(prev_hash + payload_str)
+    this_hash = _compute_hash(prev_hash, payload)
     rec = AuditRecord(
         id=uuid.uuid4(),
         seq=seq,

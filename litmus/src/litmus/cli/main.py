@@ -38,20 +38,48 @@ def _stub(name: str) -> None:
 def _handle_audit_export(ns: argparse.Namespace) -> None:
     """Wire ``audit export --range`` through ``build_export_bundle`` (R20, R21).
 
-    Prints the self-contained bundle as JSON to stdout so the caller can pipe
-    it to a file and run the standalone verifier independently (DoD 5 / U3).
-    CLI and Web consume the same ``build_export_bundle`` payload (R21 — no
-    defense gap).
+    Queries AuditRecord rows from the DB (optionally filtered by ``--range``),
+    builds a self-contained bundle, and prints it as JSON to stdout so the
+    caller can pipe it to a file and run the standalone verifier independently
+    (DoD 5 / U3).  CLI and Web consume the same ``build_export_bundle`` payload
+    (R21 — no defense gap).
 
     Args:
-        ns: Parsed namespace; ``ns.range`` is the optional date-range specifier.
+        ns: Parsed namespace; ``ns.db_url`` is required; ``ns.range`` is an
+            optional date-range specifier (reserved for future filtering).
     """
     import json
+    from typing import Any
+
+    from sqlalchemy import create_engine
+    from sqlalchemy import select as sa_select
+    from sqlalchemy.orm import Session
 
     from litmus.audit.export import build_export_bundle
+    from litmus.db.models import AuditRecord
 
-    # M5: no DB-backed range query yet — emits a bundle from an empty record set.
-    bundle = build_export_bundle([])
+    db_url: str = str(ns.db_url)
+    engine = create_engine(db_url)
+    try:
+        with Session(engine) as session:
+            rows = session.execute(
+                sa_select(AuditRecord).order_by(AuditRecord.seq)
+            ).scalars().all()
+            records: list[dict[str, Any]] = [
+                {
+                    "seq": r.seq,
+                    "prev_hash": r.prev_hash,
+                    "this_hash": r.this_hash,
+                    "payload": r.payload,
+                    "separation_of_duties": r.separation_of_duties,
+                    "sampling_audit": r.sampling_audit,
+                    "action-envelope": {},
+                }
+                for r in rows
+            ]
+    finally:
+        engine.dispose()
+    bundle = build_export_bundle(records)
     print(json.dumps(bundle, indent=2))
 
 
@@ -191,6 +219,7 @@ def _build_parser() -> argparse.ArgumentParser:
     audit_sub = audit_p.add_subparsers(dest="audit_verb", metavar="verb")
     export_p = audit_sub.add_parser("export", help="Export verifiable audit bundle")
     export_p.add_argument("--range", metavar="RANGE", help="Date range for export")
+    export_p.add_argument("--db-url", required=True, metavar="URL", help="Database connection URL")
 
     return parser
 

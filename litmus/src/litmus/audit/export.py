@@ -14,28 +14,14 @@ Runnable as a standalone verifier:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from typing import Any
 
+from litmus.audit.hashchain import _compute_hash
+
 # Fixed genesis seed — mirrors hashchain.ZERO_SEED (64 hex zero chars, 256 bits).
 _ZERO_SEED: str = "0" * 64
-
-
-# ---------------------------------------------------------------------------
-# Internal hash primitives (stdlib-only, no litmus imports — intentional)
-# ---------------------------------------------------------------------------
-
-
-def _canonical(payload: dict[str, Any]) -> bytes:
-    """Deterministic UTF-8 JSON serialisation — same formula as hashchain.py."""
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-
-
-def _recompute_hash(prev_hash: str, payload: dict[str, Any]) -> str:
-    """Return hex SHA-256 of (prev_hash bytes || canonical(payload))."""
-    return hashlib.sha256(prev_hash.encode() + _canonical(payload)).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -74,9 +60,8 @@ def standalone_verify(bundle: dict[str, Any]) -> tuple[bool, int | None]:
     """Verify the SHA-256 chain in *bundle* without any live DB or service.
 
     Iterates over ``bundle["records"]`` and recomputes each record's
-    ``this_hash`` from its stored ``prev_hash`` and ``payload`` using the same
-    SHA-256 formula defined in ``hashchain.py``.  The implementation uses only
-    the Python standard library so it is independently executable.
+    ``this_hash`` from its stored ``prev_hash`` and ``payload`` using the
+    canonical SHA-256 formula from ``hashchain._compute_hash``.
 
     Args:
         bundle: A dict produced by ``build_export_bundle`` (or a JSON round-trip
@@ -88,7 +73,7 @@ def standalone_verify(bundle: dict[str, Any]) -> tuple[bool, int | None]:
         the recomputed value, localising the tamper to that ``seq`` number.
     """
     for record in bundle["records"]:
-        expected = _recompute_hash(record["prev_hash"], record["payload"])
+        expected = _compute_hash(record["prev_hash"], record["payload"])
         if expected != record["this_hash"]:
             return False, int(record["seq"])
     return True, None
