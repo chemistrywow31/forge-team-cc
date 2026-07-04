@@ -104,3 +104,6 @@ cd litmus && uv run pytest tests/integration/test_crossmodel.py -q && uv run ruf
 
 # M4-T11
 cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_inbox_readonly.py -q && uv run ruff check src/litmus/api/routers/inbox.py
+
+# M4-T12
+cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_notifications.py -q && uv run ruff check src/litmus/api/services/notifications.py src/litmus/workers/digest_worker.py
