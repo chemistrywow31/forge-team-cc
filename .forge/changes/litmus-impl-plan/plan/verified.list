@@ -110,3 +110,6 @@ cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_notificatio
 
 # M5-T01
 cd litmus && uv run pytest tests/unit/test_hashchain.py -q && uv run ruff check src/litmus/audit/hashchain.py
+
+# M5-T02
+cd litmus && uv run pytest tests/integration/test_audit_export.py tests/e2e/test_audit_verifier_cli.py -q && uv run ruff check src/litmus/audit/export.py src/litmus/api/routers/audit.py

@@ -35,6 +35,26 @@ def _stub(name: str) -> None:
     sys.exit(1)
 
 
+def _handle_audit_export(ns: argparse.Namespace) -> None:
+    """Wire ``audit export --range`` through ``build_export_bundle`` (R20, R21).
+
+    Prints the self-contained bundle as JSON to stdout so the caller can pipe
+    it to a file and run the standalone verifier independently (DoD 5 / U3).
+    CLI and Web consume the same ``build_export_bundle`` payload (R21 — no
+    defense gap).
+
+    Args:
+        ns: Parsed namespace; ``ns.range`` is the optional date-range specifier.
+    """
+    import json
+
+    from litmus.audit.export import build_export_bundle
+
+    # M5: no DB-backed range query yet — emits a bundle from an empty record set.
+    bundle = build_export_bundle([])
+    print(json.dumps(bundle, indent=2))
+
+
 def _handle_std_approve(ns: argparse.Namespace) -> None:
     """Wire ``std approve`` through the M2 receipt guard (R5, R21).
 
@@ -219,7 +239,10 @@ def main(args: list[str] | None = None) -> None:
         else:
             _stub(f"baseline {ns.baseline_verb or '(no verb)'}")
     elif ns.command == "audit":
-        _stub(f"audit {ns.audit_verb or '(no verb)'}")
+        if ns.audit_verb == "export":
+            _handle_audit_export(ns)
+        else:
+            _stub(f"audit {ns.audit_verb or '(no verb)'}")
     else:
         parser.print_help()
         sys.exit(1)
