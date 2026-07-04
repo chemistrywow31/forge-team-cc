@@ -34,6 +34,40 @@ _JINJA_ENV: Environment = Environment(
 )
 
 
+def render_replay_report(report: dict[str, Any]) -> str:
+    """Render the direction-split replay report SSR page (R17, §8.4, DoD 4).
+
+    Layout order (R17 §8.4, spec 'direction-split first screen'):
+      ① Direction-split first screen — PASS→FAIL column + FAIL→PASS column,
+         each carrying count + base (data-direction, data-ptf-*/data-ftp-*).
+      ② Per-slice flip distribution block (data-section='flip-distribution').
+      ③ Case-list drill-down — each case shows old+new verdict+reasoning
+         side-by-side (data-col markers, R17 §8.4 'rate→case→single-case').
+
+    Read-only contract (R22):
+      The rendered HTML contains no abort, override, or approve controls.
+
+    Args:
+        report: Dict with keys:
+            version_id          (str)  — identifies the StandardVersion.
+            window_days         (int)  — look-back window used.
+            flip_rate           (float)
+            pass_to_fail_count  (int)
+            pass_to_fail_base   (int)
+            fail_to_pass_count  (int)
+            fail_to_pass_base   (int)
+            flip_distribution   (dict[str, dict[str, int]]) — per-slice.
+            cases               (list[dict]) — each carries case_id, slice,
+                                old_verdict, new_verdict, old_reasoning,
+                                new_reasoning.
+
+    Returns:
+        Rendered HTML string.
+    """
+    tmpl = _JINJA_ENV.get_template("replay_report.html")
+    return tmpl.render(report=report)
+
+
 def render_run_report(result: dict[str, Any]) -> str:
     """Render a verdict-first Run-report HTML page from a result dict.
 

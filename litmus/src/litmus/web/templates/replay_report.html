@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replay Report &#8212; {{ report.version_id }}</title>
+</head>
+<body>
+  <main class="litmus-replay-report">
+    <h1>Replay Report</h1>
+
+    <!-- ① Direction-split first screen (R17 §8.4 'direction-split first screen').
+         PASS→FAIL and FAIL→PASS appear as separate columns with count + base.
+         Read-only page (R22). -->
+    <section data-section="direction-split" aria-labelledby="direction-split-heading">
+      <h2 id="direction-split-heading">Direction Split</h2>
+      <div class="direction-columns">
+
+        <div class="direction-column"
+             data-direction="pass-to-fail"
+             data-ptf-count="{{ report.pass_to_fail_count }}"
+             data-ptf-base="{{ report.pass_to_fail_base }}">
+          <h3>PASS &#8594; FAIL (stricter)</h3>
+          <dl>
+            <dt>Count</dt><dd>{{ report.pass_to_fail_count }}</dd>
+            <dt>Base</dt><dd>{{ report.pass_to_fail_base }}</dd>
+          </dl>
+        </div>
+
+        <div class="direction-column"
+             data-direction="fail-to-pass"
+             data-ftp-count="{{ report.fail_to_pass_count }}"
+             data-ftp-base="{{ report.fail_to_pass_base }}">
+          <h3>FAIL &#8594; PASS (lenient)</h3>
+          <dl>
+            <dt>Count</dt><dd>{{ report.fail_to_pass_count }}</dd>
+            <dt>Base</dt><dd>{{ report.fail_to_pass_base }}</dd>
+          </dl>
+        </div>
+
+      </div>
+      <p>Flip rate: {{ report.flip_rate }}</p>
+    </section>
+
+    <!-- ② Per-slice flip distribution (R17 §8.4 'per-slice flip distribution'). -->
+    <section data-section="flip-distribution" aria-labelledby="flip-distribution-heading">
+      <h2 id="flip-distribution-heading">Per-Slice Flip Distribution</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Slice</th>
+            <th scope="col">PASS&#8594;FAIL</th>
+            <th scope="col">FAIL&#8594;PASS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for slice_name, dist in report.flip_distribution.items() %}
+          <tr data-slice="{{ slice_name }}">
+            <td>{{ slice_name }}</td>
+            <td>{{ dist.pass_to_fail }}</td>
+            <td>{{ dist.fail_to_pass }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ③ Case-list drill-down: rate → case list → single-case old/new verdict+reasoning
+         side-by-side (R17 §8.4 'drill-down path', read-only per R22). -->
+    <section data-section="case-list" aria-labelledby="case-list-heading">
+      <h2 id="case-list-heading">Case List</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Case</th>
+            <th scope="col">Slice</th>
+            <th scope="col" data-col="old-verdict">Old Verdict</th>
+            <th scope="col" data-col="new-verdict">New Verdict</th>
+            <th scope="col" data-col="old-reasoning">Old Reasoning</th>
+            <th scope="col" data-col="new-reasoning">New Reasoning</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in report.cases %}
+          <tr data-case-id="{{ case.case_id }}">
+            <td>{{ case.case_id }}</td>
+            <td>{{ case.slice }}</td>
+            <td data-col="old-verdict">{{ case.old_verdict }}</td>
+            <td data-col="new-verdict">{{ case.new_verdict }}</td>
+            <td data-col="old-reasoning">{{ case.old_reasoning }}</td>
+            <td data-col="new-reasoning">{{ case.new_reasoning }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</body>
+</html>

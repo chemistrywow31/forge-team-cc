@@ -16,6 +16,7 @@ Milestone: M5.
 from __future__ import annotations
 
 from fastapi import APIRouter
+from fastapi.responses import HTMLResponse
 
 router = APIRouter(tags=["replay"])
 
@@ -52,3 +53,30 @@ def get_replay(version_id: str) -> dict[str, str]:
         Latest replay report payload (stubbed until M5-T04).
     """
     return {"version_id": version_id}
+
+
+@router.get("/replay/{version_id}/case/{case_id}")
+def get_replay_case_fragment(version_id: str, case_id: str) -> HTMLResponse:
+    """GET /replay/{version_id}/case/{case_id} — case drill-down fragment (R17, R22).
+
+    Returns an HTML fragment showing old/new verdict + reasoning side-by-side
+    for a single case (spec §8.4 'rate → case list → single-case').
+    Read-only — no write, abort, or override controls (R22).
+    Full DB-backed case lookup wires in a later milestone.
+
+    Args:
+        version_id: UUID string of the StandardVersion.
+        case_id:    Identifier of the individual case.
+
+    Returns:
+        HTMLResponse with data-col markers for old/new verdict + reasoning.
+    """
+    html = (
+        f'<div class="case-fragment" data-version="{version_id}" data-case="{case_id}">'
+        f'<span data-col="old-verdict">&#8212;</span>'
+        f'<span data-col="new-verdict">&#8212;</span>'
+        f'<span data-col="old-reasoning">&#8212;</span>'
+        f'<span data-col="new-reasoning">&#8212;</span>'
+        f"</div>"
+    )
+    return HTMLResponse(content=html)
