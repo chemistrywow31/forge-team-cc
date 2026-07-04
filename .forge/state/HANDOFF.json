@@ -8,25 +8,133 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M1-T04 (implementer)",
+  "current_task": "M2-T01r (RED fingerprint, test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
-    {"id": "T0", "desc": "fix path-policy hook agent detection", "commit": "b7bad62"},
-    {"id": "T0a", "desc": "phase-1 discover triad", "commit": "5d97093"},
-    {"id": "T0b", "desc": "fix test-gate stop hook empty-plan block", "commit": "1befd5d"},
-    {"id": "T0c", "desc": "dispatch-hygiene standing rule (owner directive)", "commit": "30c9ce8"},
-    {"id": "T0d", "desc": "specify deliverables + phase-2 worklog", "commit": "f2154f3"},
-    {"id": "T0e", "desc": "spec gate approved, enter plan", "commit": "e0fba63"},
-    {"id": "T0f", "desc": "test-gate verified.list mechanism (owner-approved)", "commit": "5b9249d"},
-    {"id": "T0g", "desc": "full plan set round 1+2", "commit": "5f0cb81"},
-    {"id": "T0h", "desc": "plan-checker iter-1 fixes F1-F5", "commit": "3fe567c"},
-    {"id": "M1-T01", "desc": "litmus uv project scaffold", "commit": "560e159", "verify": "cd litmus && uv sync && uv run pytest tests/test_smoke.py -q && uv run ruff check src && uv run mypy src/litmus", "verify_exit": 0},
-    {"id": "M1-T02", "desc": "baseline schema + duty-separation constraint", "commit": "88ecad1", "verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q && uv run ruff check src/litmus/db", "verify_exit": 0},
-    {"id": "M1-T03", "desc": "StandardVersion lifecycle guards", "commit": "7ceb0dd", "verify": "cd litmus && uv run pytest tests/unit/statemachine/test_standard_version_sm.py -q && uv run ruff check src/litmus/statemachine src/litmus/domain && uv run mypy src/litmus/statemachine", "verify_exit": 0}
+    {
+      "id": "T0",
+      "desc": "fix path-policy hook agent detection",
+      "commit": "b7bad62"
+    },
+    {
+      "id": "T0a",
+      "desc": "phase-1 discover triad",
+      "commit": "5d97093"
+    },
+    {
+      "id": "T0b",
+      "desc": "fix test-gate stop hook empty-plan block",
+      "commit": "1befd5d"
+    },
+    {
+      "id": "T0c",
+      "desc": "dispatch-hygiene standing rule (owner directive)",
+      "commit": "30c9ce8"
+    },
+    {
+      "id": "T0d",
+      "desc": "specify deliverables + phase-2 worklog",
+      "commit": "f2154f3"
+    },
+    {
+      "id": "T0e",
+      "desc": "spec gate approved, enter plan",
+      "commit": "e0fba63"
+    },
+    {
+      "id": "T0f",
+      "desc": "test-gate verified.list mechanism (owner-approved)",
+      "commit": "5b9249d"
+    },
+    {
+      "id": "T0g",
+      "desc": "full plan set round 1+2",
+      "commit": "5f0cb81"
+    },
+    {
+      "id": "T0h",
+      "desc": "plan-checker iter-1 fixes F1-F5",
+      "commit": "3fe567c"
+    },
+    {
+      "id": "M1-T01",
+      "desc": "litmus uv project scaffold",
+      "commit": "560e159",
+      "verify": "cd litmus && uv sync && uv run pytest tests/test_smoke.py -q && uv run ruff check src && uv run mypy src/litmus",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T02",
+      "desc": "baseline schema + duty-separation constraint",
+      "commit": "88ecad1",
+      "verify": "cd litmus && uv run pytest tests/integration/test_db_constraints.py -q && uv run ruff check src/litmus/db",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T03",
+      "desc": "StandardVersion lifecycle guards",
+      "commit": "7ceb0dd",
+      "verify": "cd litmus && uv run pytest tests/unit/statemachine/test_standard_version_sm.py -q && uv run ruff check src/litmus/statemachine src/litmus/domain && uv run mypy src/litmus/statemachine",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T04",
+      "desc": "FastAPI skeleton + §8.6 contract shapes + shared approval guard",
+      "commit": "09ba0e3",
+      "verify": "cd litmus && uv run pytest tests/integration/test_api_smoke.py -q && uv run ruff check src/litmus/api && uv run mypy src/litmus/api",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T05r",
+      "desc": "RED CLI/Web guard-parity (authored by test-engineer)",
+      "commit": "8eba3d9",
+      "verify": "cd litmus && uv run pytest tests/integration/test_cli_web_parity.py -q",
+      "verify_exit": 1
+    },
+    {
+      "id": "M1-T05",
+      "desc": "litmus §8.2 verb skeleton + shared approve guard",
+      "commit": "296cc5e",
+      "verify": "cd litmus && uv run pytest tests/integration/test_cli_web_parity.py -q && uv run ruff check src/litmus/cli && uv run mypy src/litmus/cli",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T06",
+      "desc": "api+worker+pg docker skeletons",
+      "commit": "435d6cf",
+      "verify": "cd litmus && uv run pytest tests/unit/test_compose_skeleton.py -q",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T07",
+      "desc": "dev-bootstrap + migrate/run + Makefile skeletons",
+      "commit": "c82a42e",
+      "verify": "cd litmus && bash -n scripts/dev-bootstrap.sh && bash -n scripts/migrate.sh && bash -n scripts/run-api.sh && bash -n scripts/run-worker.sh && make -n test",
+      "verify_exit": 0
+    },
+    {
+      "id": "M1-T08",
+      "desc": "task_queue SKIP-LOCKED consumer skeleton",
+      "commit": "e7c4c24",
+      "verify": "cd litmus && uv run pytest tests/unit/db/test_queue_skeleton.py -q && uv run ruff check src/litmus/db/queue.py && uv run mypy src/litmus/db/queue.py",
+      "verify_exit": 0
+    }
   ],
   "gate_log": [
-    {"gate": "spec", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q1/Q2 defaults accepted"},
-    {"gate": "plan", "verdict": "approve", "by": "owner /gate approve", "date": "2026-07-04", "note": "Q3 axe e2e promotion + Q4 build-by-this-team ruled just prior"}
+    {
+      "gate": "spec",
+      "verdict": "approve",
+      "by": "owner /gate approve",
+      "date": "2026-07-04",
+      "note": "Q1/Q2 defaults accepted"
+    },
+    {
+      "gate": "plan",
+      "verdict": "approve",
+      "by": "owner /gate approve",
+      "date": "2026-07-04",
+      "note": "Q3 axe e2e promotion + Q4 build-by-this-team ruled just prior"
+    }
   ],
   "pending_gate": null,
   "approved_gate_archive": {
@@ -55,6 +163,7 @@
     "Q1": "scripts: skeleton + task-spec in plan, finals in build",
     "Q2": "first standard: synthetic worked example"
   },
-  "next_action": "dispatch implementer for M1-T04",
-  "notes": "Plan-checker converged in 2 of max 3 iterations. Phase-3 triad complete (references/findings/decisions incl. D-P3-8..10). All planning dispatches used fresh agents per dispatch-hygiene rule."
+  "next_action": "dispatch test-engineer M2-T01r (fingerprint RED) per m2-runner-baseline.md; wave=1 through M2-T06",
+  "blockers": [],
+  "notes": "M1 band complete 2026-07-04: R1/R2/R21 green, 8/8 cumulative verifies, exit check passed w/ documented S5 deferral. Build worklog triad maintained by conductor."
 }
