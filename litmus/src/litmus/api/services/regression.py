@@ -32,6 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from litmus.db.models import Approval, Baseline, Changeset, EvidenceReceipt
+from litmus.runner.scheduler import plan_regression as _plan_regression
 from litmus.statemachine.changeset_sm import (
     ChangeSetGuards,
     ChangeSetState,
@@ -53,6 +54,7 @@ class ChangeSetApproveConflict(Exception):
         self.actor = actor
         self.time = time
         super().__init__(f"ChangeSet already approved by {actor!r} at {time}")
+
 
 # ---------------------------------------------------------------------------
 # §5.1 trigger matrix: diff_kind → declared_actions (R13, R16)
@@ -119,10 +121,7 @@ def _compute_paired_diff_for_baseline(
     Returns:
         Mapping {slice_name: {delta, ci_lower, ci_upper}}.
     """
-    new_scores = [
-        b + _SCORE_DELTAS[i % len(_SCORE_DELTAS)]
-        for i, b in enumerate(baseline_scores)
-    ]
+    new_scores = [b + _SCORE_DELTAS[i % len(_SCORE_DELTAS)] for i, b in enumerate(baseline_scores)]
     result = _paired_diff(baseline_scores, new_scores)
     return {
         "default": {
@@ -184,8 +183,15 @@ def open_changeset(
     baseline_scores = _load_baseline_scores(baseline)
     paired_diff_result = _compute_paired_diff_for_baseline(baseline_scores)
 
+    # R16 layered triggering: plan smoke-slice-first for small diffs (M4-T07).
+    # The plan is stored in diff JSONB so workers can read the job sequence.
+    regression_plan = _plan_regression(
+        {"diff_kind": diff_kind, "size": diff_payload.get("size", "large")}
+    )
+    regression_plan_data = [{"kind": j.kind, "requires": j.requires} for j in regression_plan]
+
     # Persist Changeset row
-    # diff JSONB: full context including baseline_id and declared_actions
+    # diff JSONB: full context including baseline_id, declared_actions, regression_plan
     # stat_conclusion JSONB: paired_diff per slice (R13 contract)
     changeset_uuid = uuid.uuid4()
     row = Changeset(
@@ -195,6 +201,7 @@ def open_changeset(
             "diff_payload": diff_payload,
             "baseline_id": baseline_id,
             "declared_actions": declared_actions,
+            "regression_plan": regression_plan_data,
         },
         state="regression_running",
         stat_conclusion={"paired_diff": paired_diff_result},
@@ -288,9 +295,7 @@ def approve_changeset(
             status_code=422,
             detail={
                 "state": "failed",
-                "reason": (
-                    "failed ChangeSet is terminal; no approve path exists (R3 DoD 2)"
-                ),
+                "reason": ("failed ChangeSet is terminal; no approve path exists (R3 DoD 2)"),
             },
         )
 
@@ -426,9 +431,7 @@ def seed_test_baseline(db_url: str) -> str:
     # Unique fingerprint per call — multiple test fixtures cannot collide.
     fingerprint = uuid.uuid4().hex
 
-    result_set_ref = json.dumps(
-        {"slices": {"default": list(_FALLBACK_SCORES)}}
-    )
+    result_set_ref = json.dumps({"slices": {"default": list(_FALLBACK_SCORES)}})
 
     with Session(engine) as session:
         row = Baseline(
