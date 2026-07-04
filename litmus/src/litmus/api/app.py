@@ -1,0 +1,42 @@
+"""FastAPI application factory — no import-time side effects (stack-python rule).
+
+Public API:
+  create_app(database_url=None) -> FastAPI
+
+Usage:
+  # production (reads LITMUS_DATABASE_URL env var)
+  app = create_app()
+
+  # tests / CLI integration
+  app = create_app(database_url="postgresql+psycopg://...")
+"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from litmus.api.routers import init_engine, router
+
+
+def create_app(database_url: str | None = None) -> FastAPI:
+    """Build and return the FastAPI application.
+
+    Args:
+        database_url: Postgres DSN.  When ``None``, reads ``LITMUS_DATABASE_URL``
+                      from the environment (via ``litmus.config.Settings``).
+
+    Side effects are deferred to this call (engine creation, router include).
+    No module-level code connects to the database.
+    """
+    from litmus.config import Settings
+
+    url = database_url or Settings().database_url
+    init_engine(url)
+
+    app = FastAPI(
+        title="Litmus",
+        version="0.1.0",
+        description="Litmus evaluation governance API — §8.6 M1 scaffold",
+    )
+    app.include_router(router)
+    return app
