@@ -17,6 +17,7 @@ dependencies = [
     "pyyaml>=6.0",
     "testcontainers[postgres]>=4.7",
     "uvicorn>=0.30",
+    "jinja2>=3.1",
 ]
 
 [project.scripts]

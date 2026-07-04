@@ -19,6 +19,7 @@ from litmus.api.routers import init_engine, router
 from litmus.api.routers.approvals import router as approvals_router
 from litmus.api.routers.baseline import router as baseline_router
 from litmus.api.routers.receipts import router as receipts_router
+from litmus.web.label_form import router as label_form_router
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -47,4 +48,6 @@ def create_app(database_url: str | None = None) -> FastAPI:
     # M1 stubs (kept for backward-compat; new routes shadow where paths overlap)
     app.include_router(router)
     app.include_router(baseline_router)
+    # M3-T07: SSR label form (signed-capability access, R24)
+    app.include_router(label_form_router)
     return app
