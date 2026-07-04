@@ -8,7 +8,7 @@
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
   "worklog": ".worklog/202607/litmus-impl-plan/phase-3-plan/",
   "current_plan": "28 files in plan/ (roadmap, progress-management, 24 milestone plans, verified.list, ownership map); 49 impl + 41 RED tasks across M1-M5",
-  "current_task": "M5-T05r (test-engineer)",
+  "current_task": "M5-T06r (test-engineer)",
   "build_env": "docker daemon RUNNING, python3.12 OK, uv 0.11.26 installed 2026-07-04, jq OK",
   "completed_tasks": [
     {
@@ -403,6 +403,14 @@
       "verify": "cd litmus && uv run pytest tests/integration/test_replay_report_page.py -q && uv run ruff check src/litmus/api/services/report_render.py src/litmus/api/routers/replay.py",
       "verify_exit": 0,
       "exits": "11 passed / ruff All checks passed / mypy Success 83 files / test_db_constraints 3 passed"
+    },
+    {
+      "id": "M5-T05",
+      "desc": "standard-overview guard-checks page (§8.4, R21, R22): guard_checks.py + standard_overview.html + standards.py router",
+      "commit": "25b004e",
+      "verify": "cd litmus && uv run pytest tests/integration/test_standard_overview.py -q && uv run ruff check src/litmus/api/services/guard_checks.py src/litmus/api/routers/standards.py",
+      "verify_exit": 0,
+      "exits": "9/9 passed / ruff All checks passed / mypy Success 85 files / test_db_constraints 3 passed"
     }
   ],
   "gate_log": [

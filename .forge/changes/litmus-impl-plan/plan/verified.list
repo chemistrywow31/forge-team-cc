@@ -119,3 +119,6 @@ cd litmus && env -u DOCKER_HOST uv run pytest tests/integration/test_replay.py t
 
 # M5-T04
 cd litmus && uv run pytest tests/integration/test_replay_report_page.py -q && uv run ruff check src/litmus/api/services/report_render.py src/litmus/api/routers/replay.py
+
+# M5-T05
+cd litmus && uv run pytest tests/integration/test_standard_overview.py -q && uv run ruff check src/litmus/api/services/guard_checks.py src/litmus/api/routers/standards.py
