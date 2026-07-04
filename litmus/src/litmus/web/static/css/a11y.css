@@ -1,0 +1,106 @@
+/*
+ * a11y.css — Accessibility styles for Litmus diff + verdict components (R25 §8.7).
+ * Non-color shading + focus-visible styles meeting WCAG 2.2 AA contrast.
+ */
+
+/* ── Focus-visible (WCAG 2.2 AA — 3:1 contrast, ≥2px outline) ──────────── */
+:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 2px;
+}
+
+/* ── Diff component ────────────────────────────────────────────────────────
+   Triple signal: semantic <ins>/<del> + prefix text + shading (not color alone).
+   Shading uses background-color for sighted users AND a text prefix for AT.
+*/
+
+.diff-container {
+  font-family: monospace;
+  font-size: 0.875rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.diff-controls {
+  padding: 0.25rem 0.5rem;
+  background: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+}
+
+.diff-next-change-btn {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+
+.diff-line {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.1rem 0.5rem;
+}
+
+.diff-prefix {
+  min-width: 1ch;
+  user-select: none;
+  font-weight: bold;
+}
+
+/* Added line: light green shading + "+" prefix text (not color alone) */
+.diff-add {
+  background-color: #e6ffed; /* light green — paired with + prefix + <ins> */
+}
+
+/* Removed line: light red shading + "−" prefix text (not color alone) */
+.diff-del {
+  background-color: #ffeef0; /* light red — paired with - prefix + <del> */
+}
+
+/* Context line: neutral */
+.diff-ctx {
+  background-color: #fafafa;
+  color: #555;
+}
+
+/* ── Verdict component ─────────────────────────────────────────────────────
+   Triple encoding: text PASS/FAIL + icon glyph + color_class (not color alone).
+*/
+
+.verdict-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.verdict-table th,
+.verdict-table td {
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+  border: 1px solid #ddd;
+}
+
+.verdict-table th {
+  background-color: #f0f0f0;
+  font-weight: bold;
+}
+
+/* PASS: green background (signal 3) + text "PASS" (signal 1) + icon ✓ (signal 2) */
+.verdict-cell.pass {
+  background-color: #d4edda;
+}
+
+/* FAIL: red background (signal 3) + text "FAIL" (signal 1) + icon ✗ (signal 2) */
+.verdict-cell.fail {
+  background-color: #f8d7da;
+}
+
+.verdict-icon {
+  margin-right: 0.25rem;
+}
+
+/* Regression marker: ▼ + numeric Δ value (non-color, R25 §8.7 value+▼) */
+.verdict-regression {
+  margin-left: 0.5rem;
+  font-weight: bold;
+  color: #721c24; /* paired with ▼ marker, not the sole signal */
+}

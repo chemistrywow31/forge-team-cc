@@ -122,3 +122,9 @@ cd litmus && uv run pytest tests/integration/test_replay_report_page.py -q && uv
 
 # M5-T05
 cd litmus && uv run pytest tests/integration/test_standard_overview.py -q && uv run ruff check src/litmus/api/services/guard_checks.py src/litmus/api/routers/standards.py
+
+# M5-T06
+cd litmus && uv run pytest tests/integration/test_audit_tab.py -q && uv run ruff check src/litmus/api/services/audit_view.py src/litmus/api/routers/audit.py
+
+# M5-T07
+cd litmus && uv run pytest tests/a11y/test_diff_verdict_a11y.py -q

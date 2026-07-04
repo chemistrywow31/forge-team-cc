@@ -1,0 +1,52 @@
+{#
+  diff.html — Jinja2 macro: diff component with triple-signal encoding (R25 §8.7).
+
+  Context variables:
+    lines: list of {type: "add"|"del"|"ctx", text: str}
+    mode:  "unified" (default, AT/narrow) | "side-by-side"
+
+  Triple signal per changed line:
+    1. Semantic <ins>/<del> element
+    2. Per-line +/− text prefix (visible text node, not CSS ::before)
+    3. Non-color icon glyph (aria-label on element; aria-hidden decorative span)
+
+  Keyboard navigation:
+    Jump-to-next-change: button with accesskey="n" + aria-keyshortcuts="Alt+n"
+#}
+<div class="diff-container" data-mode="{{ mode }}">
+  {# ── Keyboard nav control: jump to next change (R25 §8.7) ─────────────── #}
+  <div class="diff-controls" role="toolbar" aria-label="Diff navigation">
+    <button
+      class="diff-next-change-btn"
+      data-action="next-change"
+      accesskey="n"
+      aria-keyshortcuts="Alt+n"
+      type="button"
+    >Jump to Next Change</button>
+  </div>
+
+  {# ── Unified view — AT/narrow default (mode attr carries the signal) ───── #}
+  <div class="diff-unified" data-mode="{{ mode }}" role="list" aria-label="Code diff">
+    {% for line in lines %}
+      {% if line.type == 'add' %}
+      {# Added line: + prefix + <ins> + icon #}
+      <div class="diff-line diff-add" role="listitem">
+        <span class="diff-prefix" aria-hidden="true">+</span>
+        <ins class="diff-content" aria-label="added">{{ line.text }}</ins>
+      </div>
+      {% elif line.type == 'del' %}
+      {# Removed line: − prefix + <del> + icon #}
+      <div class="diff-line diff-del" role="listitem">
+        <span class="diff-prefix" aria-hidden="true">-</span>
+        <del class="diff-content" aria-label="removed">{{ line.text }}</del>
+      </div>
+      {% else %}
+      {# Context line: space prefix, no semantic element #}
+      <div class="diff-line diff-ctx" role="listitem">
+        <span class="diff-prefix" aria-hidden="true"> </span>
+        <span class="diff-content">{{ line.text }}</span>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>

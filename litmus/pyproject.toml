@@ -19,6 +19,8 @@ dependencies = [
     "uvicorn>=0.30",
     "jinja2>=3.1",
     "scipy>=1.18.0",
+    "axe-playwright-python>=0.1.7",
+    "playwright>=1.61.0",
 ]
 
 [project.scripts]
