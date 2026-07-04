@@ -32,7 +32,7 @@ Columns: TC-id | Req-id(s) | Scenario (Given / When / Then) | Test file::functio
 | TC-066 | R1 | Given the baseline migration runs, When DB tables are introspected, Then exactly the 14 M1-owned tables exist and none of the 4 downstream-owned tables (golden_set, golden_item, judge_calibration, event) are present | `tests/integration/test_db_constraints.py::test_m1_tables_present_and_downstream_tables_absent` | integration | M1 | RED — `RuntimeError: alembic upgrade head failed: No 'script_location' key found in configuration` (alembic.ini absent; M1-T02r 2026-07-04) |
 | TC-003 | R2 | Given a StandardVersion in approved_direction, When a caller requests transition directly to published, Then the state machine rejects it and state is unchanged | `tests/unit/statemachine/test_standard_version_sm.py::test_illegal_transition_approved_direction_to_published` | unit | M1 | RED — `ModuleNotFoundError: No module named 'litmus.statemachine'` (statemachine module absent; M1-T03r 2026-07-04) |
 | TC-004 | R2 | Given a StandardVersion in calibrating with κ=0.7, When promotion to baselined is attempted, Then the guard fails (κ<0.8) and state remains calibrating | `tests/unit/statemachine/test_standard_version_sm.py::test_kappa_guard_blocks_baselined` | unit | M1 | RED — `ModuleNotFoundError: No module named 'litmus.statemachine'` (statemachine module absent; M1-T03r 2026-07-04) |
-| TC-005 | R21 | Given a guarded action (e.g. approve), When attempted via CLI and via Web, Then the identical API/DB guard applies and the outcome is the same for both | `tests/integration/test_cli_web_parity.py::test_guarded_action_identical_outcome_cli_and_web` | integration | M1 | PLANNED |
+| TC-005 | R21 | Given a guarded action (e.g. approve), When attempted via CLI and via Web, Then the identical API/DB guard applies and the outcome is the same for both | `tests/integration/test_cli_web_parity.py::test_guarded_action_identical_outcome_cli_and_web` | integration | M1 | RED — `ModuleNotFoundError: No module named 'litmus.cli'` (CLI skeleton absent; API half passes; M1-T05r 2026-07-04) |
 
 ### M2 — Runner + Adapter + fingerprint + Baseline ledger
 
@@ -175,4 +175,5 @@ All 26 requirements have ≥1 automated (non-drill) TC. Zero uncovered requireme
 Coverage verdict (build phase, 2026-07-04): requirements covered 26/26. Automated cases: 42 (TC-001–TC-039 + TC-066).
 TC-001, TC-002, TC-066: RED (written and confirmed failing — alembic.ini absent — M1-T02r 2026-07-04).
 TC-003, TC-004: RED (written and confirmed failing — litmus.statemachine module absent — M1-T03r 2026-07-04).
+TC-005: RED (written and confirmed failing — litmus.cli module absent; API half passes — M1-T05r 2026-07-04).
 Drill cases: 24 (TC-040–TC-065 excl. TC-045/TC-046). Total: 66. Remaining statuses: PLANNED (not yet run in a live session).
