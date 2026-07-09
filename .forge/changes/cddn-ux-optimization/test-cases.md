@@ -10,7 +10,7 @@
 <!-- R-09: covered by TC-R09-01 and TC-R09-02 below -->
 - R-17: infra-only; oracle = curl Content-Encoding + nginx -t (no Vitest case; UAT gate)
 - R-18: infra-only; oracle = build HEAD link + docker compose config (no Vitest case; UAT gate)
-- R-21: no Vitest cases yet — TC row(s) to be added by M1-T06r
+<!-- R-21: covered by TC-R21-01 and TC-R21-02 below (GREEN characterization — already gated) -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -23,3 +23,5 @@
 | TC-R06-01 | R-06 | Typing 5 chars rapidly (10ms apart, within 300ms window) then advancing 300ms fires exactly 1 apiFetch with final query and 0 before window elapses | `src/features/dashboard/__tests__/dashboard-search-debounce.test.tsx::TC-R06-01: typing 5 characters rapidly (10ms apart) then waiting 300ms fires exactly one fetch with the final query` | GREEN — SearchBar debounceMs=300 pre-existing (search-bar.tsx:9,17,37); R-06 already implemented |
 | TC-R09-01 | R-09 | Stalled SSE stream (hangs forever) → after ~30s fake-timer advance: sending=false and error is non-null (retryable message) | `src/features/prompts/__tests__/use-chat-abort.test.ts::TC-R09-01: stalled SSE stream → error state and sending cleared after ~30s` | RED — AssertionError: expected true to be false (sending stays true; no AbortController/timeout in use-chat.ts:80) |
 | TC-R09-02 | R-09 | Normal SSE chunk flow: user_message → chunk×2 → done → placeholder replaced by final message, sending=false, error=null (WORKS-WELL #11 guard) | `src/features/prompts/__tests__/use-chat-abort.test.ts::TC-R09-02: normal chunk flow renders placeholder then appends then finalizes` | GREEN — characterization guard; passes now, must stay GREEN after M1-T05 |
+| TC-R21-01 | R-21 | numerology-test nav link absent for role=user (non-master) | `src/components/layout/__tests__/numerology-nav-visibility.test.tsx::TC-R21-01: numerology-test nav link is NOT rendered for a non-master (role=user)` | GREEN — already gated: app-shell.tsx:169 minRole:'master' + visibleNavItems filter L210-217; M1-T06 done-noop |
+| TC-R21-02 | R-21 | numerology-test nav link present for role=master | `src/components/layout/__tests__/numerology-nav-visibility.test.tsx::TC-R21-02: numerology-test nav link IS rendered for a master user (role=master)` | GREEN — same gate; characterization locks regression |
