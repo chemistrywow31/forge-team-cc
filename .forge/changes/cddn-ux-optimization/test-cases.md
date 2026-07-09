@@ -1,0 +1,23 @@
+# Test Cases: cddn-ux-optimization
+
+## GAPS
+<!-- Verified: all M1 req-ids (R-06, R-09, R-12, R-17, R-18, R-21) are listed below.
+     R-17 and R-18 carry no Vitest cases — their external oracle is curl/build
+     per the plan (infra tasks, Plan-block A). This is intentional per plan §Plan-block A.
+     R-06, R-09, R-21 cases are seeded RED by their respective T##r tasks (not yet written).
+     Only R-12 rows are authored in this session (M1-T03r). -->
+<!-- R-06: covered by TC-R06-01 below -->
+- R-09: no Vitest cases yet — TC row(s) to be added by M1-T05r
+- R-17: infra-only; oracle = curl Content-Encoding + nginx -t (no Vitest case; UAT gate)
+- R-18: infra-only; oracle = build HEAD link + docker compose config (no Vitest case; UAT gate)
+- R-21: no Vitest cases yet — TC row(s) to be added by M1-T06r
+
+## Registry
+| TC | Req | Scenario | Test (file::name) | Status |
+|----|-----|----------|--------------------|--------|
+| TC-R12-01 | R-12 | VersionTimeline heading renders "版本歷史" not hardcoded "Version History" (line 35) | `src/features/version-history/__tests__/version-timeline.test.tsx::TC-R12-01: renders zh-Hant heading "版本歷史" not English "Version History"` | RED — Unable to find text "版本歷史"; found "Version History" |
+| TC-R12-02 | R-12 | VersionTimeline empty state renders "尚無版本。" not "No versions yet." (line 41) | `src/features/version-history/__tests__/version-timeline.test.tsx::TC-R12-02: renders zh-Hant empty state "尚無版本。" not "No versions yet."` | RED — Unable to find text "尚無版本。"; found "No versions yet." |
+| TC-R12-03 | R-12 | VersionTimeline restore button renders "還原此版本" not "Restore this version" (line 84) | `src/features/version-history/__tests__/version-timeline.test.tsx::TC-R12-03: renders zh-Hant restore button "還原此版本" not "Restore this version"` | RED — button with name "還原此版本" not found; found "Restore this version" |
+| TC-R12-04 | R-12 | RecordingPanel idle state must not expose raw English "idle" as visible text (line 168) | `src/features/asr/__tests__/recording-panel.test.tsx::TC-R12-04: does not expose raw English "idle" as visible text in idle state` | RED — expected document not to contain span>idle</span>; found it |
+| TC-R12-05 | R-12 | RecordingPanel status span in idle state must contain CJK characters, not bare ASCII (line 167-169) | `src/features/asr/__tests__/recording-panel.test.tsx::TC-R12-05: status label span must not contain any bare ASCII-only RecordingState value` | RED — AssertionError: expected 'idle' to match /[一-鿿]/ |
+| TC-R06-01 | R-06 | Typing 5 chars each crossing the 300ms SearchBar debounce fires exactly 1 apiFetch call with the final query, not 5 | `src/features/dashboard/__tests__/dashboard-search-debounce.test.tsx::TC-R06-01: typing 5 characters quickly then waiting 300ms fires exactly one fetch with the final query` | RED — AssertionError: expected "vi.fn()" to be called 1 times, but got 5 times |
