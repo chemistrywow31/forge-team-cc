@@ -33,3 +33,17 @@ Trends over ≥3 changes drive lane-tuning; single rows are anecdotes.
 
 ---
 
+| litmus-impl-plan | large | 63 total (9 infra T0*, 54 impl M1–M5) | ~8d (2026-07-02..10) | ~7h (spec 1h + plan 1h + code-review 2h + UAT 3h parked) | ~45h (discover 4h + specify 6h + plan 8h + build 20h wave=1) | 1 escalation (M3-T01 debugger, H1+H2 resolved) | 0 | 49/49 cumulative verify GREEN; 275 test suite GREEN; M3-T01 sa.Enum→postgresql.ENUM + D-B4 revision-pin fix; T0/T0b hook audit (path-policy, test-gate empty-plan guards); M5-T02 e2e file custody (D-B1 workaround); UAT parked 5d while cddn shipped (waiting-queue worked); dispatch-hygiene.md fresh-per-task held discipline; cross-validates cddn I-20260710-04 (hook audit) + I-20260710-07 (test honesty) |
+
+## Escalation Log (Continued)
+
+### M3-T01 (Debugger Run, 2026-07-04, Resolved)
+- **Agent**: implementer → debugger  
+- **Symptom**: M3-T01 (golden-set schema) failed 3× with DuplicateObject on enum CREATE  
+- **Hypotheses**:
+  - **H1**: sa.Enum(create_type=False) intended to suppress double-create, but SILENTLY DISCARDS flag (param valid only on postgresql.ENUM). Implementer correctly stopped at attempt 3.
+  - **H2**: Debugger root cause: change sa.Enum → postgresql.ENUM (dialect-aware). BUT integration test assert `downstream_tables_absent` failed (M1-T02 authored at head=0001, M3 adds golden_set tables legally). Structural fix D-B4: test revision-pins to baseline, new assertions at latest head unweakened.
+- **Fix**: Commit 39284a3 (D-B4 test restructure), 2abc962 (M3-T01 closure, postgresql.ENUM + checkfirst=True)
+- **Outcome**: BLOCKED → resolved; validates EC-2 escalation ladder; **instinct I-20260712-01**: SQLAlchemy dialect params need dialect-typed verification at import time
+- **Cross-validation**: cddn has no debugger escalations; litmus 1× validates ladder works under load
+

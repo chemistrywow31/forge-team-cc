@@ -2,7 +2,8 @@
   "change": "litmus-impl-plan",
   "lane": "large",
   "lane_reason": "Full implementation planning package for a 10-week MVP system (Litmus); multi-milestone, >1d",
-  "phase": "verify-complete",
+  "phase": "SHIPPED (2026-07-10, /gate ship at UAT)",
+  "ship_and_learn": "living spec merged to .forge/specs/litmus.md (26 reqs + BC1-8 + A1-A5 inline, provenance header); change archived to .forge/archive/litmus-impl-plan/; retro at .forge/knowledge/retro-litmus-impl-plan.md; stale M5-T02 concern closed with evidence (e2e file committed at ceaf58b, 5 passed on re-run)",
   "source_spec": "/Users/wow/wrk/side_proj/t-team/litmus-system-spec.md",
   "project_root": "litmus/",
   "deliverables_root": ".forge/changes/litmus-impl-plan/",
@@ -497,15 +498,13 @@
       "note": "Q3 axe e2e promotion + Q4 build-by-this-team ruled just prior"
     }
   ],
-  "pending_gate": {
+  "pending_gate": null,
+  "uat_gate_result": {
     "type": "UAT",
-    "artifacts": [
-      ".forge/changes/litmus-impl-plan/uat.md",
-      "litmus/docs/acceptance/dod6-keyboard-drill.md",
-      "litmus/docs/acceptance/dod7-screenreader-drill.md"
-    ],
-    "legal_verbs": "/gate approve | revise | reject | guide | cloud | abort | ship | hold",
-    "note": "code-review iter2 SHIP + full suite 275 passed; human executes UAT backbone U1-U7 (DoD 1-7), riskiest first"
+    "verdict": "ship",
+    "by": "owner /gate ship (no note)",
+    "date": "2026-07-10",
+    "note": "owner shipped at UAT (U1-U7 backbone accepted); ship-and-learn executed: living-spec merge-back to .forge/specs/, change archived to .forge/archive/litmus-impl-plan/, retro dispatched. Prior evidence: code-review iter2 SHIP, full suite 275 passed."
   },
   "approved_gate_archive": {
     "type": "plan",

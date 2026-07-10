@@ -75,3 +75,43 @@ DO use SendMessage to same agent (narrow continuation exception per dispatch-hyg
 - Instincts I-05, -08 remain anecdotes; ≥3 changes needed before trend signal
 - Instinct I-09 is a **process clarification** (SendMessage continuation) not a novel practice; ready for docstring improvement
 
+
+---
+
+## Set D: litmus-impl-plan (shipped 2026-07-10) — Process & Infrastructure
+
+- [I-20260712-01] (conf 0.8) WHEN SQLAlchemy enum layer uses sa.Enum (which silently discards dialect-specific params like create_type)  
+DO verify the dialect at declaration time by testing import + reflection; prefer postgresql.ENUM for PostgreSQL; document parameter localities in stack-python  
+— evidence: litmus B-15 (M3-T01 DuplicateObject, sa.Enum discarding create_type fix); B-19 (text() + ::cast trap, CAST() preferred); **validation: second occurrence of enum-dialect issue, ready for promotion**
+
+- [I-20260710-04] (conf **0.85**, elevated from 0.8) WHEN a change executes tasks in an external repo OR hook infra is mutated for new task class  
+DO audit every hook for single-repo assumptions (REL-strip from CLAUDE_PROJECT_DIR, npm cwd, path-policy globs, env var defaults) and add guards (e.g., "if file not under $ROOT, exit 0")  
+— evidence: cddn e6a8515 (path-policy glob gap: *.spec.ts + /tests/), eb36a96 (post-edit cross-repo false-positives); **litmus T0 (path-policy agent-id detection), T0b (test-gate empty-plan guard) validate same class; SECOND CHANGE VALIDATION — ready for promotion to .claude/rules/ standing rule "Pre-Build Hook Audit"**
+
+- [I-20260712-04] (conf 0.8) WHEN a plan's test-cases.md is authored per forge-test-cases skill (output-only assertions, setup realism audited pre-dispatch, oracle mapping to requirements)  
+DO the code-review gate's test-honesty audit becomes a validation step (confirm assertions are satisfied) rather than a discovery step (find and fix bad tests); test failures post-ship are rare  
+— evidence: litmus 275/275 suite GREEN with zero test-review surprises at code-review gate iter-2→SHIP (validates pre-built plan quality); **merges cddn I-20260710-01/02/03/07 (test honesty framework); cddn learned mid-flight (M1–M4), litmus validated plan-stage; robust across discovery and plan-stage authoring; ready for promotion to .claude/skills/forge-test-cases/ codification**
+
+- [I-20260712-03] (conf 0.6) WHEN a test file is plan-mandated but implementer is hook-blocked from committing, AND the file's tests GREEN with other unit/integration tests already committed for the same spec requirement  
+DO audit whether e2e test is redundant to existing oracle coverage; if yes, document as "spec satisfied by path X" and defer e2e file to archive/tech-debt; if no, conductor commits under D-B1 custody rules with explicit rationale  
+— evidence: litmus M5-T02 (audit-export e2e test, 11 tests GREEN but not committed; R20 satisfied by M5-T01 unit + M5-T02 integration oracles; deferral justified); **single incident, D-B1 edge case; needs validation in next e2e boundary scenario**
+
+---
+
+## Updated Promotion Queue
+
+| ID | Confidence | Target | Action | Status |
+|----|-----------|--------|--------|--------|
+| I-20260710-04 | 0.85 (↑ from 0.8) | `.claude/rules/` (new rule "Pre-Build Hook Audit") | Add checklist at plan gate: path-policy globs, npm cwd, env vars, REL computation, single-repo assumptions + hermetic guards | **READY NOW** — second validation (cddn + litmus) |
+| I-20260712-01 | 0.8 | `.claude/skills/stack-python/SKILL.md` | SQLAlchemy dialect section: sa.Enum vs postgresql.ENUM param locality; test dialect at import | **READY NOW** — second occurrence validated |
+| I-20260712-04 | 0.8 | `.claude/skills/forge-test-cases/` | Codify test honesty framework: characterization RED (output-only), realism audit pre-dispatch, test-review as validation step | **READY NOW** — merged cddn I-01/02/03/07 with litmus validation |
+| I-20260710-03 | 0.75 | `.claude/skills/forge-test-cases/SKILL.md` | Characterization RED pins output only, not call sequence | Ready (cddn M1–M3 validated, can merge with I-20260712-04) |
+| I-20260710-06 | 0.8 | `.claude/skills/forge-review/SKILL.md` | Code-review DOM anti-pattern audit distinct from behavior | Ready (cddn M4 a11y pattern, orthogonal to test honesty) |
+| I-20260710-07 | 0.8 | dispatch template (test-engineer or code-reviewer) | Test honesty = setup + assertion review separate | Ready (merged into I-20260712-04) |
+| I-20260712-03 | 0.6 | dispatch template (e2e file custody) | Audit redundancy before deferral; D-B1 clarification | Needs validation #2 (next e2e boundary case) |
+| I-20260710-01 | 0.7 | `.claude/skills/forge-test-cases/` + audit response pattern | done-noop for pre-existing features with characterization RED | Needs validation #2 (collect in next change) |
+| I-20260710-02 | 0.6 | dispatch template (test-engineer pre-dispatch) | RED logic audit before implementer dispatch | Needs validation #2 (collect in next change) |
+| I-20260710-05 | 0.65 | None yet (pattern collection) | Per-requirement vs milestone gate trade-off | Collect in changes #3–4 |
+| I-20260710-08 | 0.65 | None yet (model routing trend) | Model allocation holds up (anecdote phase) | Collect in changes #3–4 |
+| I-20260710-09 | 0.7 | dispatch-hygiene.md narrow continuation clause | SendMessage for truncation recovery clarification | Ready for docstring improvement |
+

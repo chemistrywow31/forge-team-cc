@@ -716,9 +716,9 @@
   "parked_changes": {
     "litmus-impl-plan": {
       "handoff_file": ".forge/state/HANDOFF-litmus-impl-plan.json",
-      "phase": "verify-complete",
-      "pending_gate": "UAT — legal verbs: /gate approve | revise | reject | guide | cloud | abort | ship | hold",
-      "note": "M1-M5 all complete, code-review iter2 SHIP, 275 tests green; awaiting human UAT drills U1-U7 (incl. DoD6/7). Resume by reading the handoff_file; git log verifies claimed commits."
+      "phase": "SHIPPED (2026-07-10, /gate ship at UAT)",
+      "pending_gate": null,
+      "note": "shipped: living spec at .forge/specs/litmus.md; archived to .forge/archive/litmus-impl-plan/; retro at .forge/knowledge/retro-litmus-impl-plan.md"
     }
   }
 }
