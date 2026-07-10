@@ -15,6 +15,7 @@
 <!-- M3 R-08 BE: TC-R08-BE-01/02/02b/02c (GREEN characterization), TC-R08-BE-03 (RED cache) —— commit 7969842 -->
 <!-- M3 R-19: TC-R19-CHAR-01/02/03 (GREEN characterization baseline), TC-R19-ERR-01/BADGE-01/BADGE-02 (RED token) —— cddn commit 86314fd -->
 <!-- M3 R-20: TC-R20-REDIRECT-01/02 (RED auth redirect), TC-R20-TAB-01/02 (RED flag-disabled tab) —— cddn commit f8e8ad2 -->
+<!-- M3 R-10: TC-R10-ISOLATION-01 (RED per-instance isolation) —— cddn commit b70933f -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -75,3 +76,4 @@
 | TC-R20-REDIRECT-02 | R-20 | Login success with ?redirect= param present navigates to that target, NOT /dashboard | `src/features/auth/__tests__/auth-redirect.test.tsx::TC-R20-REDIRECT-02: LoginForm success with redirect present navigates to target, not /dashboard` | RED — expected '/dashboard' to be '/workbench/abc'; login-form.tsx:32 hardcodes replace('/dashboard') (cddn f8e8ad2) |
 | TC-R20-TAB-01 | R-20 | audioEnabled=false — ASR tab is PRESENT in side-panel tab bar but disabled/explained, not absent | `src/features/auth/__tests__/auth-redirect.test.tsx::TC-R20-TAB-01: audioEnabled=false — ASR tab is PRESENT but disabled, not absent` | RED — Unable to find button '語音辨識'; side-panel.tsx:304 filters tab out entirely when flag off (cddn f8e8ad2) |
 | TC-R20-TAB-02 | R-20 | promptsEnabled=false — Prompts tab is PRESENT in side-panel tab bar but disabled/explained, not absent | `src/features/auth/__tests__/auth-redirect.test.tsx::TC-R20-TAB-02: promptsEnabled=false — Prompts tab is PRESENT but disabled, not absent` | RED — Unable to find button '提示詞'; side-panel.tsx:306 filters tab out entirely when flag off (cddn f8e8ad2) |
+| TC-R10-ISOLATION-01 | R-10 | Two useTranscription consumers with different noteIds keep independent segments/connectionState — A's transcript does NOT leak into B | `src/features/asr/__tests__/use-transcription-instance.test.ts::TC-R10-ISOLATION-01: transcript added to instance A does NOT appear in instance B` | RED — AssertionError: expected [{text:'Hello from A',...}] to have length 0 but got 1; module-level useTranscriptionStore singleton at use-transcription.ts:26 leaks A→B (cddn b70933f) |
