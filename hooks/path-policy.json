@@ -26,6 +26,8 @@
     "**/*.spec.js",
     "**/*.spec.ts",
     "**/*.spec.py",
+    "**/*-spec.ts",
+    "**/test/**",
     ".forge/changes/*/test-cases.md",
     ".worklog/**"
   ],
