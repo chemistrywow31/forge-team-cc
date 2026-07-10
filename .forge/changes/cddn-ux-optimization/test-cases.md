@@ -11,6 +11,7 @@
 - R-17: infra-only; oracle = curl Content-Encoding + nginx -t (no Vitest case; UAT gate)
 - R-18: infra-only; oracle = build HEAD link + docker compose config (no Vitest case; UAT gate)
 <!-- R-21: covered by TC-R21-01 and TC-R21-02 below (GREEN characterization — already gated) -->
+<!-- M2 req-ids: R-01 covered TC-R01-01/02; R-02 covered TC-R02-01/02/03; R-03 covered TC-R03-01/02/03; R-04 covered TC-R04-01..04c -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -40,3 +41,6 @@
 | TC-R02-01 | R-02 | Clicking restore opens danger confirm dialog; onRestoreVersion NOT yet called | `src/features/version-history/__tests__/version-restore-confirm.test.tsx::TC-R02-01: clicking restore button opens a danger confirm dialog and does NOT immediately call onRestoreVersion` | RED — Unable to find an accessible element with role "dialog" (restore fires immediately, no dialog) |
 | TC-R02-02 | R-02 | Confirming dialog calls onRestoreVersion exactly once with correct version number | `src/features/version-history/__tests__/version-restore-confirm.test.tsx::TC-R02-02: confirming the dialog calls onRestoreVersion exactly once with the correct version number` | RED — Unable to find an accessible element with role "dialog" |
 | TC-R02-03 | R-02 | Cancelling dialog closes it; onRestoreVersion never called | `src/features/version-history/__tests__/version-restore-confirm.test.tsx::TC-R02-03: cancelling the dialog closes it without calling onRestoreVersion` | RED — Unable to find an accessible element with role "dialog" |
+| TC-R03-01 | R-03 | Dashboard renders a discoverable trash entry labelled "回收站" | `src/features/dashboard/__tests__/trash-bin.test.tsx::TC-R03-01: Dashboard renders a discoverable trash entry labelled "回收站"` | RED — Unable to find accessible element with role "button" and name /回收站/ (no trash entry in DashboardView) |
+| TC-R03-02 | R-03 | Trash listing shows soft-deleted notes; Restore button calls restoreNote(id) | `src/features/dashboard/__tests__/trash-bin.test.tsx::TC-R03-02: trash listing shows deleted notes with Restore buttons; clicking Restore calls restoreNote` | RED — Unable to find accessible element with role "button" and name /回收站/ (trash listing unreachable) |
+| TC-R03-03 | R-03 | After deleting a note, undo toast "已移至回收站" with 復原 action calls restoreNote | `src/features/dashboard/__tests__/trash-bin.test.tsx::TC-R03-03: deleting a note shows an undo toast "已移至回收站" with a 復原 action that calls restoreNote` | RED — Unable to find element with text /已移至回收站/ (no undo toast in delete flow) |
