@@ -18,6 +18,7 @@
 <!-- M3 R-10: TC-R10-ISOLATION-01 (RED per-instance isolation) —— cddn commit b70933f -->
 <!-- M3 R-11: TC-R11-CHAR-01 (GREEN characterization baseline), TC-R11-PERSIST-01 (RED recording-persist), TC-R11-MOBILE-01 (RED mobile save-status) —— cddn commit 6d5c806; TC-R11-FLAG-OFF-01 (RED flag-off no-mount) —— M3-F1r -->
 <!-- M4 R-13: TC-R13-01/02/03/04 (RED aria-invalid/describedby/alert-guard/stable-id) —— cddn commit 98e0359 -->
+<!-- M4 R-14: TC-R14-SKEL (GREEN guard) + TC-R14-01/02a/02b/03 (RED focus move/trap/restore) —— cddn commit (M4-T02r) -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -89,3 +90,8 @@
 | TC-R13-02 | R-13 | input aria-describedby must reference the error element's id; error element must have a non-empty id | `src/components/__tests__/input.test.tsx::TC-R13-02: input aria-describedby references the error message element id` | RED — expected '' to be truthy; error <p> has no id; input has no aria-describedby (cddn 98e0359) |
 | TC-R13-03 | R-13 | error element retains role="alert" when error present (WW #17 guard) | `src/components/__tests__/input.test.tsx::TC-R13-03: error element retains role="alert" when error is present` | GREEN — preservation guard; role=alert already present at input.tsx:46 |
 | TC-R13-04 | R-13 | label with spaces/CJK yields stable useId, NOT a toLowerCase slug | `src/components/__tests__/input.test.tsx::TC-R13-04: field id is a stable useId value, not a label.toLowerCase-derived slug` | RED — input.id==='電子-郵件'; input.tsx:19 uses label?.toLowerCase().replace(/\s+/g,'-') (cddn 98e0359) |
+| TC-R14-SKEL | R-14 | role=dialog, aria-modal=true, aria-labelledby preserved on open (WW #16 guard) | `src/components/__tests__/modal.test.tsx::TC-R14-SKEL: role=dialog, aria-modal=true, aria-labelledby still present on open (WW #16 guard)` | GREEN — preservation guard; existing attributes unchanged (cddn M4-T02r) |
+| TC-R14-01 | R-14 | opening the modal moves focus to an element inside the dialog | `src/components/__tests__/modal.test.tsx::TC-R14-01: opening the modal moves focus to an element inside the dialog` | RED — expected false to be true; dialog.contains(activeElement)===false; no focus move in modal.tsx:50-86 |
+| TC-R14-02a | R-14 | Tab from last focusable wraps focus to first (stays inside dialog) | `src/components/__tests__/modal.test.tsx::TC-R14-02a: Tab from the last focusable child keeps focus inside the dialog (wrap to first)` | RED — expected child-b to be child-a; no Tab trap handler; focus stays on child-b |
+| TC-R14-02b | R-14 | Shift+Tab from first focusable wraps focus to last (stays inside dialog) | `src/components/__tests__/modal.test.tsx::TC-R14-02b: Shift+Tab from the first focusable child keeps focus inside the dialog (wrap to last)` | RED — expected child-a to be child-b; no Shift+Tab trap handler; focus stays on child-a |
+| TC-R14-03 | R-14 | close (Esc) restores focus to the trigger element | `src/components/__tests__/modal.test.tsx::TC-R14-03: closing the modal (Esc) restores focus to the element that triggered it` | RED — expected body to be button[restore-trigger]; focus lands on body after close; no restore-on-close in modal.tsx |
