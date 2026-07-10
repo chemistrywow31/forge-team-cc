@@ -20,6 +20,7 @@
 <!-- M4 R-13: TC-R13-01/02/03/04 (RED aria-invalid/describedby/alert-guard/stable-id) —— cddn commit 98e0359 -->
 <!-- M4 R-14: TC-R14-SKEL (GREEN guard) + TC-R14-01/02a/02b/03 (RED focus move/trap/restore) —— cddn commit (M4-T02r) -->
 <!-- M4 R-15: TC-R15-TAB-01..08 (RED APG tablist/tab/tabpanel/arrow-nav/disabled-skip) + TC-R15-LOG-01/02/03 (RED role=log/aria-live) + TC-R15-STATUS-01 (RED role=status) —— cddn commit (M4-T03r) -->
+<!-- M4 R-15 M4-F1r: TC-R15-TAB-09 (RED no-nested-interactive-in-tab) + guard-query migration (button→tab, same names) —— cddn commit (M4-T04r) -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -108,3 +109,4 @@
 | TC-R15-LOG-02 | R-15 | screen.getByRole("log") resolves to transcript container | `src/features/asr/__tests__/transcript-live-region.test.tsx::TC-R15-LOG-02: screen.getByRole("log") resolves to the transcript container` | RED — queryByRole('log') returns null; no role=log element (M4-T03r) |
 | TC-R15-LOG-03 | R-15 | role=log region contains rendered transcript segments | `src/features/asr/__tests__/transcript-live-region.test.tsx::TC-R15-LOG-03: role=log region contains rendered transcript segments` | RED — queryByRole('log') null; no log region exists (M4-T03r) |
 | TC-R15-STATUS-01 | R-15 | AI stream sending indicator has role="status" | `src/features/asr/__tests__/transcript-live-region.test.tsx::TC-R15-STATUS-01: AI stream sending indicator has role="status"` | RED — querySelector('[role="status"]') null; chat-panel.tsx:139-144 sending div has no role (M4-T03r) |
+| TC-R15-TAB-09 | R-15 | each role=tab element contains NO nested interactive button (flat structure) | `src/features/workbench/__tests__/side-panel-apg-tabs.test.tsx::TC-R15-TAB-09: each role=tab element must NOT contain a nested interactive button` | RED — AssertionError: role=tab "語音辨識" must NOT contain a nested &lt;button&gt;: expected button to be null; div[role=tab]>button nested structure (M4-T04r) |
