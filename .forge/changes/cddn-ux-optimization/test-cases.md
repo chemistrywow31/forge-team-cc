@@ -12,6 +12,7 @@
 - R-18: infra-only; oracle = build HEAD link + docker compose config (no Vitest case; UAT gate)
 <!-- R-21: covered by TC-R21-01 and TC-R21-02 below (GREEN characterization — already gated) -->
 <!-- M2 req-ids: R-01 covered TC-R01-01/02; R-02 covered TC-R02-01/02/03; R-03 covered TC-R03-01/02/03; R-04 covered TC-R04-01..04c -->
+<!-- M3 R-08 BE: TC-R08-BE-01/02/02b/02c (GREEN characterization), TC-R08-BE-03 (RED cache) —— commit 7969842 -->
 
 ## Registry
 | TC | Req | Scenario | Test (file::name) | Status |
@@ -54,3 +55,8 @@
 | TC-R08-FE-01 | R-08 | N=5 autosaves -> versionPosts strictly < savePatches (decoupled, not 1:1) | `src/features/workbench/__tests__/use-workbench-version-decouple.test.ts::TC-R08-FE-01: N autosaves -> version-POST count is strictly less than save-PATCH count (decoupled)` | RED — AssertionError: expected 5 to be less than 5 (1:1 coupling at use-workbench.ts:133) |
 | TC-R08-FE-02 | R-08 | manual save() MAY post a version (not forbidden — autosave scope only) | `src/features/workbench/__tests__/use-workbench-version-decouple.test.ts::TC-R08-FE-02: manual save() is not forbidden from posting a version (GREEN guard — must not regress)` | GREEN — guard; manual save still calls apiPost; must stay GREEN after M3-T03 |
 | TC-R08-FE-03 | R-08 | autosaves succeed and saveStatus lands 'saved' after each cycle | `src/features/workbench/__tests__/use-workbench-version-decouple.test.ts::TC-R08-FE-03: autosaves still succeed and saveStatus lands "saved" after each cycle (GREEN guard)` | GREEN — guard; PATCH succeeds and saveStatus='saved'; must stay GREEN after M3-T03 |
+| TC-R08-BE-01 | R-08 | compareVersions on title-change patch chain (Alpha→Beta) produces exactly one replace op at /title with value 'Beta' — locks reconstruct+compare contract | `packages/backend/src/versioning/versioning.service.spec.ts::TC-R08-BE-01: compareVersions on title-change patch chain produces replace op at /title with new value` | GREEN — characterization baseline; 13 versioning tests pass (commit 7969842) |
+| TC-R08-BE-02 | R-08 | version=1 (first) is always type='snapshot' regardless of snapshotInterval | `packages/backend/src/versioning/versioning.service.spec.ts::TC-R08-BE-02: version=1 (first) is always a snapshot regardless of interval` | GREEN — cadence baseline; isSnapshot = nextVersion===1 confirmed |
+| TC-R08-BE-02b | R-08 | version=2 (non-cadence, non-first) is type='patch' | `packages/backend/src/versioning/versioning.service.spec.ts::TC-R08-BE-02b: version=2 (non-cadence, non-first) is a patch` | GREEN — cadence baseline |
+| TC-R08-BE-02c | R-08 | version=SNAPSHOT_INTERVAL (5) is type='snapshot' (§8 every-20-version cadence, tested at interval=5) | `packages/backend/src/versioning/versioning.service.spec.ts::TC-R08-BE-02c: version=SNAPSHOT_INTERVAL (5) is a snapshot` | GREEN — cadence baseline; nextVersion % snapshotInterval === 0 confirmed |
+| TC-R08-BE-03 | R-08 | second findAllCategoriesTree() call within TTL issues zero additional find queries on all three models (cache hit) | `packages/backend/src/config-items/config-items.service.spec.ts::TC-R08-BE-03: second call within TTL issues zero additional find queries on all three models` | RED — expect(categoryModel.find).not.toHaveBeenCalled() fails; received 1 call (no cache in service) — commit 7969842 |
