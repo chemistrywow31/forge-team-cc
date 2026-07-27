@@ -27,4 +27,3 @@ description: Plain JS/HTML/CSS conventions — no-framework structure, progressi
   "adding React" is a design decision, not a task step.
 - Browser APIs: feature-detect, don't UA-sniff. Fetch wrappers handle
   non-2xx explicitly.
-references/: dom-patterns.md, a11y-checklist.md

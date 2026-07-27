@@ -19,14 +19,12 @@ description: Hypothesis-driven debugging protocol — reproduce, evidence, ranke
 6 LOG — worklog debug-log.md: symptom -> hypotheses -> evidence ->
   cause -> fix (retro mines this).
 
-## Classic local-model-agent causes (check early)
+## Classic pipeline causes (check early)
 - Tool-call omission upstream: a prior agent SAID it edited/ran but
   didn't (check git diff/history for the claimed change).
 - Silent context truncation: file was read partially; re-read with
   offset/limit.
 - Stale state: HANDOFF/plan references a path refactored mid-change.
-- Environment drift: server restarted with different model/ctx (check
-  canary log §13.4).
 
 ## Strike rule
 3 hypotheses exhausted -> BLOCKED four-part report (symptom / tried /

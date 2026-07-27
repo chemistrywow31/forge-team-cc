@@ -29,4 +29,3 @@ description: Go conventions — errors, interfaces, table-driven tests, golangci
   — remove them, the compiler will not forgive.
 - Nil maps write-panic; nil slices append fine. Copy loop vars pre-1.22
   repos (check go.mod version FIRST).
-references/: error-patterns.md, concurrency-checklist.md

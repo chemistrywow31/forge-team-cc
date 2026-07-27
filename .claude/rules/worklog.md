@@ -1,6 +1,6 @@
 ---
 name: Worklog
-description: Every Forge change keeps a three-file evidence chain under .worklog, distinct from the .forge artifact store
+description: Forge changes keep lane-scaled evidence under .worklog — one notes.md per phase on standard, the three-file chain on large — distinct from the .forge artifact store
 ---
 
 # Worklog
@@ -12,9 +12,13 @@ description: Every Forge change keeps a three-file evidence chain under .worklog
 
 ## Rule Content
 
-### Every Change Has a Worklog
+### Evidence Scales With the Lane
 
-Every Forge change must maintain a worklog under `.worklog/{yyyymm}/{change-name}/phase-{n}-{label}/`, where `{change-name}` and every label are kebab-case and `{yyyymm}` is the month the change started. The worklog records the reasoning trail; it is not the deliverable store.
+- **quick lane**: no worklog folder. One line to `.forge/knowledge/wall-clock.md` (what, where, verify result).
+- **standard lane**: one `notes.md` per phase at `.worklog/{yyyymm}/{change-name}/phase-{n}-{label}/notes.md`. It must contain, inline: the sources consulted (paths/URLs/user statements), the findings derived from them, and every decision with its rationale and rejected alternatives. A decision with no stated evidence is a violation regardless of file count.
+- **large lane**: the full three-file chain per phase — `references.md` → `findings.md` → `decisions.md` — each finding tracing to a reference, each decision tracing to findings.
+
+`{change-name}` and every label are kebab-case; `{yyyymm}` is the month the change started.
 
 ### Worklog Versus the .forge Artifact Store
 
@@ -24,16 +28,9 @@ Keep the two stores separate:
 
 Writing deliverables into the worklog, or reasoning-only notes into `.forge/changes/`, is a violation.
 
-### Three-File Evidence Chain Per Phase
-
-Each phase folder must contain exactly these three core files, forming the chain `references -> findings -> decisions`:
-- `references.md` — every source consulted (spec paths, `codebase-map.md`, external URLs, user statements). When no external source exists for a topic, state `No established reference found for {topic}.`
-- `findings.md` — analysis derived from references; each finding traces back to at least one `references.md` entry.
-- `decisions.md` — each decision with its rationale, the alternatives rejected, and the supporting `findings.md`/`references.md` pointers. A decision with no traceable evidence is a violation.
-
 ### Creation Timing
 
-The conductor creates the change's worklog directory structure before dispatching any phase work for that change. Each subagent writes to its phase folder during execution; the conductor verifies all three files are present and populated before every human gate and at the ship-and-learn step.
+The conductor creates the change's worklog directory structure before dispatching any phase work for that change. Each subagent writes to its phase folder during execution; the conductor verifies the phase's evidence file(s) are present and populated before every human gate and at ship.
 
 ### Worklog As Context Offload
 
@@ -41,15 +38,16 @@ Once information is written to the worklog, no agent retains it in context. Down
 
 ## Violation Determination
 
-- A change completes a phase with no corresponding `.worklog/{yyyymm}/{change-name}/phase-{n}-{label}/` directory → Violation.
-- A phase folder is missing any of `references.md`, `findings.md`, `decisions.md` → Violation.
-- `decisions.md` records a decision with no reference to findings or references → Violation.
-- `findings.md` records a finding with no source in `references.md` → Violation.
+- A standard/large change completes a phase with no corresponding phase folder → Violation.
+- A standard-lane phase folder lacks a populated `notes.md`; a large-lane phase folder is missing any of `references.md`, `findings.md`, `decisions.md` → Violation.
+- A recorded decision has no traceable evidence (no source, no finding) → Violation.
 - A deliverable (spec, plan, test-cases) is written into the worklog instead of `.forge/changes/{name}/` → Violation.
-- The conductor announces a gate before verifying the phase's three files are present and populated → Violation.
+- The conductor announces a gate before verifying the phase's evidence file(s) → Violation.
 - Any worklog directory or file name is not kebab-case → Violation.
 
 ## Exceptions
 
-- A phase that only collects input and makes no design choice may leave `decisions.md` with the single line `No decisions made in this phase — input collection only.`
-- The micro lane (main session does the task directly, hooks are the gate) makes no change-level design decision: it logs one line to `.forge/knowledge/wall-clock.md` instead of a full three-file phase folder. Every small/medium/large lane keeps the full triad.
+- A phase that only collects input and makes no design choice may record `No decisions made in this phase — input collection only.` in its evidence file.
+- The quick lane logs one line to `.forge/knowledge/wall-clock.md` instead of a phase folder.
+
+Tradeoff: the standard lane's single notes.md gives up the machine-checkable three-file chain in exchange for roughly a third of the writing overhead per phase; the large lane keeps the full chain because milestone-scale changes are where audit trails have actually been consulted.

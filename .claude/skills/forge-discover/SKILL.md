@@ -1,19 +1,20 @@
 ---
 name: forge-discover
-description: Requirements interview protocol — one focus at a time, scale classification, proposal capture. Use when starting any change or when requirements are fuzzy.
+description: Requirements interview protocol — batched questions, scale classification, proposal capture. Use when starting any change or when requirements are fuzzy.
 ---
 # Discovery interview
 
 ## Cadence rules
-- ONE focus per exchange; ≤3 questions per reply; questions ordered by
-  decision-impact (what changes the design most, first).
+- Batch by default: ONE message covering all topic areas below, grouped
+  by topic, ordered by decision-impact (what changes the design most,
+  first). ≤2 rounds typical; round 2 covers only what round 1 left open.
+- Split into single-focus exchanges only when the user asks for it or
+  when answers conflict and need untangling.
 - Never re-ask: before every question, check proposal.md for an answer.
-- Every 3-4 exchanges: interim summary (Confirmed / Open / Next topic),
-  then continue only after user confirms.
 - User's idea unsound? Say it directly + give an alternative in the same
   reply. No "interesting approach", no "depends on your needs".
 
-## Question sequence (adapt, don't recite)
+## Topic areas (adapt, don't recite)
 1 Outcome: what becomes possible/stops hurting when this ships? Who uses it?
 2 Scope edges: what is explicitly OUT? (capture as OUT-OF-SCOPE list)
 3 Existing behavior: what must NOT change? (regression guard list)
@@ -21,9 +22,10 @@ description: Requirements interview protocol — one focus at a time, scale clas
 5 Verification: how will the user check it works? (seeds uat.md)
 
 ## Scale classification (announce + justify in one line)
-micro <30min & ≤2 files & zero unknowns | small 30min-2h | medium 2-8h |
-large >1d (propose milestone split) | exploratory: unknowns dominate the
-estimate — recommend spike-then-spec and say what the spike must answer.
+quick ≤1h & ≤5 files & zero unknowns | standard 1h-2 days |
+large >2 days (propose milestone split) | spike (modifier): unknowns
+dominate the estimate — recommend a timeboxed worktree spike, say what
+it must answer, then classify.
 When between two lanes, pick the heavier and say why.
 
 ## proposal.md template

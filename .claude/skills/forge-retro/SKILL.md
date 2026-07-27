@@ -1,6 +1,6 @@
 ---
 name: forge-retro
-description: Post-ship retrospective — instinct capture with confidence scoring, wall-clock accounting, promotion proposals. Use after ship/abort of any medium+ change.
+description: Post-ship retrospective — instinct capture with confidence scoring, wall-clock accounting, promotion proposals. On-demand via /retro; recommended after large or surprising changes.
 ---
 # Retrospective
 

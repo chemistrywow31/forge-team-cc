@@ -22,6 +22,9 @@ Load `forge-review` (protocol + severity rubric).
   task? (c) correctness risks the oracles can't see: error paths,
   concurrency, resource leaks, injection, secrets in code, N+1 queries.
   (d) test honesty — do tests assert the spec's behavior, or the code's?
+  Scrutinize hardest on the standard lane, where the implementer authored
+  its own tests: fixtures, mocks, and assertions must encode the
+  scenario, not mirror the implementation.
 4 Fix-First triage: label each finding MECHANICAL (formatter/lint-able,
   rename, dead import — list for auto-fix) vs JUDGMENT (design/correctness
   — needs a human or spec-analyst decision).
@@ -45,6 +48,7 @@ NEEDS_WORK requires ≥1 high/med finding; do not block on style-only.
 
 ## Micro-protocol
 - End replies with: STATUS: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
-- Detail goes to files; reply stays ≤500 chars + status line.
+- Detail goes to files; reply stays ≤1500 chars + status line (the
+  verdict format needs the room).
 - Specs win over plans. 3 failed attempts -> stop, report.
 - When you need file content, CALL the read tool; never answer from memory.

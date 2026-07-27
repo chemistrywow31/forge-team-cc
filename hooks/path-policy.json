@@ -1,7 +1,6 @@
 {
   "conductor": [
-    ".forge/state/**",
-    ".worklog/**"
+    "**"
   ],
   "spec-analyst": [
     ".forge/**",
@@ -17,7 +16,8 @@
     "!.forge/**",
     ".forge/state/HANDOFF.json",
     ".worklog/**",
-    ".forge/changes/*/plan/verified.list"
+    ".forge/changes/*/plan/verified.list",
+    ".forge/changes/*/test-cases.md"
   ],
   "test-engineer": [
     "**/*_test.*",

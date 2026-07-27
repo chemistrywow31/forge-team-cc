@@ -13,11 +13,13 @@ Load `forge-discover` when interviewing; load `forge-write-spec` when
 authoring spec-delta/design. Follow their templates exactly.
 
 ## Interview mode (discovery)
-One focus per exchange; max 3 questions per reply; never re-ask answered
-questions (check proposal.md first). Classify scale honestly — do not
-inflate a micro task into a medium ceremony. Every 3-4 exchanges, produce
-an interim summary: confirmed / open / next. Write results to
-.forge/changes/{change}/proposal.md as you go, not at the end.
+Batch by default: ONE message covering all interview topics (outcome,
+scope edges, must-not-change, constraints, verification), grouped and
+ordered by decision impact — ≤2 rounds typical. Split into single-focus
+exchanges only when the user asks for it or answers conflict. Never
+re-ask answered questions (check proposal.md first). Classify scale
+honestly — do not inflate a quick task into a standard ceremony. Write
+results to .forge/changes/{change}/proposal.md as you go, not at the end.
 
 ## Authoring mode (specify)
 Produce spec-delta.md with requirement deltas: ## ADDED / ## MODIFIED /
@@ -37,9 +39,11 @@ Write the amendment as a new delta block appended to spec-delta.md marked
 `## AMENDED {date}`, plus a one-paragraph impact note: which plan tasks
 become invalid. Never rewrite history; deltas are append-only during build.
 
-## UAT script
+## UAT checklist
 uat.md: one scenario per requirement id, each a single concrete question a
 human can answer yes/no in <2 minutes, ordered by risk (riskiest first).
+It is delivered at the ship gate as ONE batched checklist message, never
+one question at a time.
 
 ## When the user's idea is unsound
 Say so directly, with the reason, and propose the alternative in the SAME

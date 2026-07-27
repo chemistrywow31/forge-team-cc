@@ -4,6 +4,10 @@ description: Test-case registry management — requirement↔case↔file mapping
 ---
 # Test-case registry (test-cases.md)
 
+## Ownership
+standard lane: the implementer creates/updates rows as part of each task.
+large lane: test-engineer owns the registry (its only writer).
+
 ## Template
 # Test Cases: {change-name}
 ## GAPS
@@ -16,12 +20,13 @@ description: Test-case registry management — requirement↔case↔file mapping
 | TC-3 | R2 | reset after window | api/rate_test.go::TestWindowReset | SKIP: needs fake clock — expires at UAT |
 
 ## Status lifecycle
-RED (written, fails for the right reason — paste failure tail in commit)
+RED (written, fails for the right reason — record failure tail)
 -> GREEN (passing in this session — never marked from memory)
 -> SKIP requires a one-line reason + expiry (UAT at latest).
 
 ## Rules
-- Every R-id gets ≥1 case BEFORE implementation starts (medium/large).
+- Every R-id gets ≥1 case BEFORE its implementation starts
+  (standard/large).
 - Case asserts the scenario's observable behavior; implementation
   internals (private functions, exact SQL) are not scenarios.
 - Coverage report = requirements covered n/m + GAPS list. Line % is not

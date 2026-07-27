@@ -34,4 +34,3 @@ template` · kubeconform if in repo.
   git-revert + re-apply (GitOps repos: revert only, let the operator
   reconcile).
 - Runbook per change: deploy steps + expected output per step + rollback.
-references/: openshift-scc-notes.md, probe-patterns.md, gitops-flow.md

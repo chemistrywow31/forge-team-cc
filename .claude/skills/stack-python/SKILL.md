@@ -28,4 +28,3 @@ description: Python conventions — uv, ruff, mypy strictness, pytest fixtures. 
 - Mutable default args are bugs (`def f(x, acc=[])` — never).
 - Async: don't mix sync sleeps/IO into async paths; `asyncio.run` once
   at the edge.
-references/: pytest-recipes.md, typing-cheatsheet.md

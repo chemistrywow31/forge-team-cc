@@ -15,7 +15,7 @@ description: Git discipline — atomic commits, conventional messages, worktrees
 
 ## Branches & worktrees
 - Changes run on branch `forge/{change-name}`.
-- exploratory lane: separate worktree `git worktree add
+- spike: separate worktree `git worktree add
   ../spike-{name} -b spike/{name}` — spike code NEVER merges; learnings
   become spec-delta, then a clean lane reimplements.
 

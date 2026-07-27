@@ -31,4 +31,3 @@ description: React/Next.js conventions — App Router, server/client components,
 - Import paths: copy style from neighbor file (alias vs relative).
 - Hydration errors = server/client divergence: check Date/random/locale
   first.
-references/: app-router-patterns.md, rsc-decision-tree.md, testing-recipes.md

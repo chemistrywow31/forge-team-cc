@@ -20,7 +20,7 @@ Every dispatch and every handoff passes file paths, never pasted file bodies (Op
 Every Task dispatch uses the exact `<dispatch>` shape in CLAUDE.md and must include:
 1. The change's worklog path (`.worklog/{yyyymm}/{change-name}/phase-{n}-{label}/`).
 2. Upstream artifact paths the task depends on (spec-delta, plan, `codebase-map.md`).
-3. The lane (micro/small/medium/large/exploratory) with a one-line reason.
+3. The lane (quick/standard/large, spike noted if one ran) with a one-line reason.
 4. Every required SKILL.md path per the skill-loading convention below.
 
 ### Skill Loading By Path (P3 Convention)
@@ -32,7 +32,7 @@ An agent body that says `Load forge-x` means, in this harness: `Read .claude/ski
 
 ### Return Format: The Status Contract
 
-Every agent reply ends with `STATUS: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT` and stays at or under 500 characters plus that status line. Detail goes to worklog or artifact files; the reply carries paths and a summary. Never paste file bodies, diffs, or raw command output into a reply.
+Every agent reply ends with `STATUS: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT` and stays at or under 500 characters plus that status line — verdict agents (plan-checker, code-reviewer) get 1500, because their output contracts carry mandatory evidence lines. Detail goes to worklog or artifact files; the reply carries paths and a summary. Never paste file bodies, diffs, or raw command output into a reply.
 
 ### Recovery: Fresh Agent Plus HANDOFF
 
@@ -42,14 +42,14 @@ On interruption or resume, continuation is always a fresh agent reading `.forge/
 
 - A dispatch inlines file content instead of passing a path → Violation.
 - A dispatch omits the worklog path, the lane, or a required `●`-skill SKILL.md path → Violation.
-- An agent reply exceeds 500 characters plus the STATUS line, or omits the STATUS line → Violation.
+- An agent reply exceeds its cap (500 characters, or 1500 for verdict agents) plus the STATUS line, or omits the STATUS line → Violation.
 - An agent reply pastes a file body, diff, or raw tool output → Violation.
 - A dispatch loads more than 2 stack skills, or sends stack skills to plan-checker → Violation.
 - A resume reconstructs state from serialized conversation history instead of HANDOFF.json plus `git log` → Violation.
 
 ## Exceptions
 
-- Micro-lane context under 200 words may be passed inline; the status contract still applies to the reply.
-- A dispatch may raise the 500-character reply cap only by stating the new limit explicitly in `<constraints>`.
+- Quick-lane context under 200 words may be passed inline; the status contract still applies to the reply.
+- A dispatch may raise a reply cap further only by stating the new limit explicitly in `<constraints>`.
 
 Tradeoff: passing paths and reading them per agent costs one extra Read per referenced file versus inlining; it buys context isolation — each subagent starts fresh and the conductor's context accumulates only summaries, which is what keeps long changes resumable.
