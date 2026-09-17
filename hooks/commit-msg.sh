@@ -9,7 +9,13 @@ command -v jq >/dev/null 2>&1 || exit 0
 CMD="$(printf '%s' "$IN" | jq -r '.tool_input.command // .args.command // empty' 2>/dev/null)" || exit 0
 [ -n "$CMD" ] || exit 0
 printf '%s' "$CMD" | grep -q 'git commit' || exit 0
-MSG="$(printf '%s' "$CMD" | sed -n 's/.*-m *["'\'']\([^"'\'']*\).*/\1/p')"
+MSG="$(printf '%s' "$CMD" | sed -n 's/.*-m *["'\'']\([^"'\'']*\).*/\1/p' | head -1)"
+# heredoc/-F 形式（-m "$(cat <<'EOF' …)"）：sed 抓不到時取 << 標記後第一個非空行
+case "$MSG" in
+  ''|'$('*) MSG="$(printf '%s\n' "$CMD" | awk '/<</{f=1;next} f&&NF{print;exit}')" ;;
+esac
+# 仍解析不出 = 環境問題（fail-safe 原則），放行；只驗證第一行格式
+[ -n "$MSG" ] || exit 0
 printf '%s' "$MSG" | grep -Eq '^(feat|fix|test|refactor|chore|docs|infra)\([a-z0-9-]+\): .+ \((T[0-9]+[a-z]?|M[0-9]+-T[0-9]+r?)\)$|^(chore|docs)\(' \
   || { echo "BLOCKED: commit message must be {type}({scope}): {summary} ({task-id}) — got: $MSG" >&2; exit 2; }
 AGENT="$(printf '%s' "$IN" | jq -r '.agent_type // .agent // empty' 2>/dev/null)" || AGENT=""

@@ -1,38 +1,39 @@
 ---
 name: forge-review
-description: Diff-vs-spec review protocol with Fix-First triage and severity rubric. Use for any code review.
+description: Trigger-gated diff-vs-spec review — two-section verdict (compliance / quality), Fix-First triage, severity rubric.
 ---
 # Review protocol
 
+## When review runs
+standard: only when a trigger fired — auth/authz, secrets, security boundary,
+money/irreversible data, migration, public API compat, concurrency, infra/CI,
+production impact, failed-oracle recovery (conductor may add one with a written
+reason). high-risk: always, and also re-audit the plan against the forge-plan-tasks
+self-check list.
+
 ## Scope
-Review the DIFF against spec-delta + plan. Unchanged code: read for
-context, never re-litigate (file an instinct candidate instead).
+The DIFF against spec-delta + plan. Unchanged code: read for context, never
+re-litigate (file an instinct candidate instead).
 
-## Pass order (stop-the-line items first)
-1 Requirement fidelity — walk R-ids; is each scenario's observable
-  behavior actually produced? Cite file:line as proof.
-2 Scope check — hunks not traceable to any task = flag (drift or
-  smuggled work).
-3 Correctness beyond oracles — error paths, concurrency/races, resource
-  leaks, injection/XSS, secrets, authz gaps, N+1, unbounded growth.
-4 Test honesty — tests assert spec behavior (not implementation
-  internals); no weakened assertions vs registry expectations.
+## Section A — spec compliance (stop-the-line first)
+1. Requirement fidelity: walk R-ids; is each scenario's observable behavior actually
+   produced? Cite file:line as proof.
+2. Scope: hunks not traceable to any task = flag (drift or smuggled work).
 
-## Severity rubric
-high = wrong/unsafe behavior a user or attacker can trigger
-med  = correct today, breaks under load/edge/change (leak, race, missing
-       error path)
-low  = clarity/convention (goes to Fix-First MECHANICAL list, never
-       blocks)
+## Section B — quality
+3. Correctness beyond oracles: error paths, concurrency/races, resource leaks,
+   injection/XSS, secrets, authz gaps, N+1, unbounded growth.
+4. Test honesty: tests assert the scenario's behavior, not implementation internals;
+   no weakened assertions vs registry expectations. Scrutinize hardest — the
+   implementer authored its own tests.
 
-## Fix-First triage
-MECHANICAL (auto-fixable: format, rename, dead import, typo) -> list for
-batch fix. JUDGMENT (design/correctness) -> findings with file:line +
-fix direction. Verdict: SHIP (no high/med) | NEEDS_WORK (fixable
-high/med) | BLOCKED (spec conflict or unreviewable diff).
+## Severity
+high = wrong/unsafe behavior a user or attacker can trigger ·
+med = correct today, breaks under load/edge/change · low = clarity/convention
+(→ MECHANICAL list, never blocks).
 
-## Honesty note
-You are a model-judged gate (ADR-007): report what you VERIFIED, not what
-you assume. "EVIDENCE: read src/x.go:100-140, traced handler path" beats
-a confident adjective. Findings you are unsure of: mark (uncertain) —
-do not suppress, do not inflate.
+## Triage & verdict
+MECHANICAL (formatter/rename/dead import) → batch-fix list. JUDGMENT → findings with
+file:line + fix direction. SHIP (no high/med) | NEEDS_WORK (fixable high/med) |
+BLOCKED (spec conflict or unreviewable). Report what you VERIFIED; mark uncertain
+findings (uncertain) — never suppress, never inflate.

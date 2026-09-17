@@ -6,11 +6,6 @@
     ".forge/**",
     ".worklog/**"
   ],
-  "task-planner": [
-    ".forge/changes/*/plan/**",
-    ".worklog/**"
-  ],
-  "plan-checker": [],
   "implementer": [
     "**",
     "!.forge/**",
@@ -19,26 +14,7 @@
     ".forge/changes/*/plan/verified.list",
     ".forge/changes/*/test-cases.md"
   ],
-  "test-engineer": [
-    "**/*_test.*",
-    "**/*.test.*",
-    "**/tests/**",
-    "**/*.spec.js",
-    "**/*.spec.ts",
-    "**/*.spec.py",
-    "**/*-spec.ts",
-    "**/test/**",
-    ".forge/changes/*/test-cases.md",
-    ".worklog/**"
-  ],
   "code-reviewer": [],
-  "debugger": [
-    "**",
-    "!.forge/**",
-    ".forge/state/HANDOFF.json",
-    ".worklog/**",
-    ".forge/changes/*/plan/verified.list"
-  ],
   "codebase-mapper": [
     ".forge/knowledge/**",
     ".worklog/**"
@@ -50,10 +26,6 @@
     ".gitlab-ci*",
     "Dockerfile*",
     ".forge/changes/*/runbook.md",
-    ".worklog/**"
-  ],
-  "retro-analyst": [
-    ".forge/knowledge/**",
     ".worklog/**"
   ],
   "default": []

@@ -1,6 +1,6 @@
 ---
 name: forge-plan-tasks
-description: Write plans of XML tasks sized to one implementer dispatch, with mandatory verify commands. Use in the plan phase after spec approval.
+description: Write plans of XML tasks sized to one implementer dispatch, with mandatory verify commands and a built-in 8-point self-check. Use in the plan phase after requirement confirmation.
 ---
 # Plan authoring
 
@@ -18,20 +18,23 @@ Depends on: plan-{NN-1} | Requirements: R1, R3
 </task>
 
 ## Hard rules
-- 2-5 tasks per plan = ONE implementer dispatch (~1-2h of focused work);
-  ≤8 files per task; exact paths (mark NEW for creates; include the
-  task's test files); no "relevant files" — you decide now, by reading
-  the map.
-- <verify> is a runnable command producing pass/fail. "Manually check" is
-  not a verify. No verify = invalid task.
-- standard lane: step 1 of every impl task is the RED step (the
-  implementer writes the failing test; name the TC ids). large lane:
-  pair each impl task with a preceding T{n}r RED task for test-engineer.
-- One refactor OR one feature per task, never both (revert safety).
-- Overflow -> next plan file, never a 6th task.
-- List task order + dependency reason in one line each.
+- 2-5 tasks per plan = ONE implementer dispatch (≈1-2h focused work); ≤8 files per
+  task; exact paths (mark NEW; include test files); no "relevant files".
+- <verify> is a runnable command producing pass/fail. "Manually check" is not a verify.
+- Step 1 of every impl task is the RED step naming TC ids.
+- One refactor OR one feature per task, never both. Overflow → next plan file.
+- Task blocks are convention pseudo-XML: write `&&`, quotes, redirects literally.
 
-## Format note
-Task blocks are CONVENTION pseudo-XML, parsed by LLMs and pattern-matching
-scripts — never by a strict XML parser. Write `&&`, quotes, and redirects
-inside <verify> literally; do not escape.
+## Self-check (run before returning; state all 8 as PASS/FAIL + one evidence line)
+1 verify-completeness — every <verify> runnable, produces pass/fail
+2 dispatch-sizing — 2-5 tasks, no task >8 files
+3 path-exactness — spot-check ≥3 paths via glob/read; cite what you saw
+4 spec-coverage — every R-id maps to ≥1 task; list orphans
+5 dependency-order — topological, no forward refs
+6 scope-discipline — every task traces to an R-id; no gold-plating
+7 rollback-safety — commits independently revertable
+8 test-first — every impl task opens with a RED step naming TC ids
+
+Any FAIL → fix the plan and re-check ONCE. Still failing → BLOCKED (do not ship a
+plan you cannot pass). On high-risk changes the reviewer re-audits the plan against
+this same list.

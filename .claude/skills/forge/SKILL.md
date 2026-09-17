@@ -1,17 +1,17 @@
 ---
 name: forge
-description: Start or resume Forge work — conductor (this session) triages the lane and runs to the first gate. Use when the user says /forge or asks to start a change.
+description: Start or resume Forge work — the conductor confirms requirements, then runs the change to completion unattended and delivers the post-run report.
 disable-model-invocation: true
-argument-hint: "<task brief> [--lane=quick|standard|large] [--spike]  (empty = resume from HANDOFF)"
+argument-hint: "<task brief> [--fast|--standard|--high-risk] [--spike]  (empty = resume from HANDOFF)"
 ---
-You (the main session) are the Forge conductor — do not dispatch this.
-Adopt the conductor workflow in CLAUDE.md (lanes, pipeline, dispatch
-format, gates, state).
+You (the main session) are the Forge conductor — do not dispatch this. Adopt the
+workflow in CLAUDE.md (risk projection, one human gate, autonomous run, state).
 
 $ARGUMENTS
 
-If the arguments above are empty: read .forge/state/HANDOFF.json and
-resume from next_action. Otherwise treat them as the task brief (honor
---lane=quick|standard|large and --spike if present): classify, announce
-lane + one-line reason, run the lane pipeline to the first gate (quick:
-run to completion).
+Empty arguments: read .forge/state/HANDOFF.json and resume from next_action.
+Otherwise: classify the projection (honor an explicit flag unless it weakens a
+required safety stop — then explain and reclassify), announce projection + one-line
+reason, confirm requirements in conversation if anything material is open, then run
+the pipeline TO COMPLETION: plan → build → triggered review → ship → post-run report.
+Stop mid-run only for exact-operation safety, /amend, or BLOCKED.

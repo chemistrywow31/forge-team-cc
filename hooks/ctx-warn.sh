@@ -28,6 +28,6 @@ if [ "$PCT" -le 25 ] && ! fired 25; then
   echo "[FORGE-CTX] CRITICAL: ~${PCT}% context left — checkpoint HANDOFF.json now and /pause; a fresh agent resumes cleanly."
 elif [ "$PCT" -le 35 ] && ! fired 35; then
   mark 35
-  echo "[FORGE-CTX] WARNING: ~${PCT}% context left — wrap up the current task and flush STATE.md + HANDOFF.json soon."
+  echo "[FORGE-CTX] WARNING: ~${PCT}% context left — wrap up the current task and flush HANDOFF.json soon."
 fi
 exit 0

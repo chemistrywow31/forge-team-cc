@@ -14,7 +14,7 @@ NORM="$(printf '%s' "$CMD" | tr -s '[:space:]' ' ')"
 block() { echo "BLOCKED: $1 — in: $NORM" >&2; exit 2; }
 
 echo "$NORM" | grep -Eq '(^|[;&|] *)rm +(-[a-zA-Z]*[rf][a-zA-Z]* +)+' && \
-  echo "$NORM" | grep -Eq 'rm +.*(-[a-zA-Z]*r[a-zA-Z]*).*(-[a-zA-Z]*f)|rm +-[a-zA-Z]*(rf|fr)' && \
+  echo "$NORM" | grep -Eq 'rm +.*-[a-zA-Z]*r[a-zA-Z]*.*-[a-zA-Z]*f|rm +.*-[a-zA-Z]*f[a-zA-Z]*.*-[a-zA-Z]*r|rm +-[a-zA-Z]*(rf|fr)' && \
   block "recursive force delete"
 echo "$NORM" | grep -Eq 'git +push +.*(--force|-f\b)|git +push\b' && block "git push is human-only"
 echo "$NORM" | grep -Eq 'git +(reset +--hard|rebase) ' && block "history rewrite on shared branch"

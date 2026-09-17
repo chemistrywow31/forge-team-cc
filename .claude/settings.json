@@ -1,10 +1,12 @@
 {
+  "outputStyle": "i-have-adhd",
   "permissions": {
     "deny": [
       "Bash(git push:*)",
       "Bash(kubectl delete:*)",
       "Bash(oc delete:*)",
       "Read(.env*)",
+      "Read(**/.env*)",
       "Read(**/*.pem)",
       "WebFetch"
     ],
