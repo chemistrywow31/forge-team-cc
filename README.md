@@ -28,8 +28,11 @@ review verdict, UAT checklist for async verification). Risk decides ceremony
   conversation is the only gate**, so put your attention here: scope edges,
   must-not-change, verification. After you confirm, the team runs plan → build →
   triggered review → ship without you.
-- You get pinged (notify hook) only for: production/cloud/destructive approvals,
-  BLOCKED, or run completion. `git push` is always yours.
+- The notify hook is bound to Claude Code's native `Notification` event (for
+  example, permission or idle notifications), forwarding `notification_type` and
+  `message`. It also accepts `event` / `detail` from explicit callers. Forge
+  BLOCKED/completion transitions have no automatic trigger; see the run report
+  for business status. `git push` is always yours.
 - Read the post-run report top-to-bottom once; walk the UAT checklist async; found a
   problem → `/forge fix …` (regression test guaranteed) or `/amend` if the spec was
   wrong. `/gate hold` is the mid-run emergency brake.
@@ -69,9 +72,23 @@ first full rescan replaces it with the doc set.
 - `block-danger.sh` is a blocklist: it stops the common destructive spellings, not
   every possible one. Native permission deny rules in `.claude/settings.json` are
   the harder layer.
-- The Stop-hook test gate re-runs the deduplicated verify list; it skips only when
-  HEAD is unchanged and the worktree clean (excluding `.forge/`, `.worklog/`).
+- Post-edit quality feedback reports every failed command: first failure uses
+  native JSON context, consecutive same-file/same-error failure uses stderr and
+  exit 2. Success clears that file's strike; changed errors restart it. This hook
+  runs after the edit and cannot undo it.
+- The Stop-hook test gate re-runs the active change's deduplicated verify list.
+  Its success cache requires unchanged HEAD and a clean worktree, including
+  untracked files (excluding `.forge/`, `.worklog/` bookkeeping). Missing/empty
+  lists, missing prerequisites, and the recursion guard report `NOT VERIFIED`;
+  exit 0 alone is not proof that tests ran. For fast work, the conductor runs
+  relevant oracles and links saved command/result/output evidence from the
+  wall-clock line. Before archive, the conductor runs and records final verify
+  checks; Stop cannot verify an already archived list.
 - `ctx-warn.sh` ships unbound (see its header to enable).
+
+Hook regression checks run offline with temporary repositories and stub tools:
+`python3 -B -m unittest discover -s tests -p test_hooks.py -v` (requires bash, git,
+jq and standard Unix utilities). They neither install packages nor send notifications.
 
 ## Codex twin
 

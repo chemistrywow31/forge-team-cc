@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# stdin: Claude Code hook JSON {tool_input:{file_path}}(舊 {args:{filePath}} 亦容忍);回饋印 stdout
-# exit 0 = pass/feedback · exit 2 = block(同檔同錯第 2 次;原因印到 stderr)
+# stdin: Claude Code hook JSON {tool_input:{file_path}}(舊 {args:{filePath}} 亦容忍)
+# exit 0 = pass/JSON additionalContext · exit 2 = 同檔連續同錯第 2 次(stderr 回饋)
+# PostToolUse 在編輯後執行,不能撤銷編輯;最終 oracle 決定是否完成。
 # Fail-safe:環境問題(缺 jq、壞 JSON、空 stdin、缺 formatter/linter 工具鏈)一律 exit 0;
 #           只有真正的品質裁決(工具鏈在、且同檔同錯第 2 次)才 exit 2。
 set -u
@@ -21,33 +22,48 @@ hash8() {
   fi
 }
 OUT=""; RC=0
+# Run every configured command; later success must not hide an earlier failure.
+# Fingerprint only failing commands/status/output, not successful formatter noise.
+check() {
+  local output status
+  output="$(run "$@")"; status=$?
+  if [ "$status" -ne 0 ]; then
+    RC=1
+    OUT="${OUT}${OUT:+$'\n'}$* (exit $status):"$'\n'"$output"
+  fi
+}
 case "$REL" in
   *.ts|*.tsx|*.js|*.jsx)
     command -v npx >/dev/null 2>&1 || exit 0
-    OUT="$(run npx prettier --write "$F"; run npx eslint --fix "$F")" || RC=$? ;;
+    check npx prettier --write "$F"
+    check npx eslint --fix "$F" ;;
   *.go)
     command -v gofmt >/dev/null 2>&1 || exit 0
     if command -v golangci-lint >/dev/null 2>&1; then
-      OUT="$(run gofmt -w "$F"; run golangci-lint run --fast "$F")" || RC=$?
+      check gofmt -w "$F"
+      check golangci-lint run --fast "$F"
     else
-      OUT="$(run gofmt -w "$F")" || RC=$?
+      check gofmt -w "$F"
     fi ;;
   *.py)
     command -v uv >/dev/null 2>&1 || exit 0
-    OUT="$(run uv run ruff check --fix "$F"; run uv run ruff format "$F")" || RC=$? ;;
+    check uv run ruff check --fix "$F"
+    check uv run ruff format "$F" ;;
   infra/*.yaml|deploy/*.yaml)
     command -v kustomize >/dev/null 2>&1 || exit 0
-    OUT="$(run kustomize build "$(dirname "$F")" >/dev/null && echo OK)" || RC=$? ;;
+    check kustomize build "$(dirname "$F")" ;;
   *) exit 0 ;;
 esac
-[ "$RC" -eq 0 ] && { rm -f "$STRIKES.$(printf '%s' "$F" | hash8)" 2>/dev/null || true; exit 0; }
-KEY="$STRIKES.$(printf '%s' "$F$OUT" | hash8)"
-if [ -f "$KEY" ]; then
-  { echo "QUALITY BLOCK (2nd identical failure) on $F:"; echo "$OUT"; } >&2
+KEY="$STRIKES.$(printf '%s' "$F" | hash8)"
+[ "$RC" -eq 0 ] && { rm -f "$KEY" 2>/dev/null || true; exit 0; }
+FINGERPRINT="$(printf '%s' "$OUT" | hash8)"
+if [ -f "$KEY" ] && [ "$(cat "$KEY" 2>/dev/null)" = "$FINGERPRINT" ]; then
+  { printf 'QUALITY FEEDBACK (2nd consecutive identical failure) on %s:\n' "$F"; printf '%s\n' "$OUT"; } >&2
   exit 2
 else
   mkdir -p "$ROOT/.forge/state" 2>/dev/null || true
-  touch "$KEY" 2>/dev/null || true
-  echo "QUALITY FEEDBACK on $F:"; echo "$OUT"
+  printf '%s\n' "$FINGERPRINT" > "$KEY" 2>/dev/null || true
+  jq -n --arg context "QUALITY FEEDBACK on $F:"$'\n'"$OUT" \
+    '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $context}}'
   exit 0
 fi

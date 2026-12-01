@@ -31,11 +31,60 @@ nothing normative is duplicated elsewhere.
    `.env*`, weakening tests to reach green, writing outside your charter
    (`hooks/path-policy.json`).
 
+## UI Design Quality
+
+Apply when building, changing, reviewing or polishing user-facing UI; scale the
+work to the change and skip these passes for backend-only tasks.
+
+1. Inspect the rendering code, components, tokens and visible interface or
+   supplied references. Record concrete findings with screen/component locations;
+   choose preservation, targeted polish or redesign from evidence. Keep good UI.
+2. Before implementation, record a brief direction in the existing work artifact:
+   user/job, product character/context, one or two content focal points and a
+   coherent identifying detail. Follow the established brand/design system,
+   supplied designs, frozen specifications and explicit user direction. Preserve
+   existing amendment/approval gates; authorized work needs no additional UI
+   approval. Route unresolved material choices through the existing root process.
+3. Use project tokens/components and only the relevant passes, in this order:
+   spacing/alignment → color/contrast → icons → copy → type → layout →
+   details/states → meaningful visuals → motion. A small fix needs only its
+   affected passes.
+4. Let content and the principal task lead; keep controls/navigation subordinate.
+   Avoid arbitrary gradients/glow, decorative emoji labels, interchangeable card
+   grids, filler imagery, noisy motion and vague hype. Give each embellishment
+   a product/content purpose; do not substitute a universal monochrome template.
+   Intentional branding takes precedence over stylistic defaults.
+5. Preserve features, real content, navigation/section order and interaction
+   behavior unless the requested scope requires change. Never invent product
+   capabilities, testimonials, performance claims or production data; identify
+   illustrative fixtures clearly and keep them separate from real data.
+6. Check relevant viewport sizes, hierarchy, overflow, interactive states and
+   critical task paths, including focus/keyboard, readable contrast and
+   reduced-motion behavior where applicable. Capture and inspect before/after
+   renders when tools permit; code-only review is not visual acceptance. Fix
+   material findings and state which checks could not run.
+7. Use existing plan/review/delivery outputs to report direction, located
+   findings, changed passes, visual/behavior evidence and unresolved issues.
+   If swapping the product name leaves the UI equally suited to unrelated
+   products, revisit its direction. Aesthetics cannot override usability,
+   accessibility, platform conventions or the user's scope.
+
+The conductor includes `CLAUDE.md` (this section) and the relevant existing work
+artifact paths in UI producer/reviewer dispatch inputs. Those artifacts carry
+the direction, located findings and applicable acceptance criteria; recipients
+must read them rather than assume inherited context. Keep existing roles and
+review triggers.
+
+Adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky,
+licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); principles
+are adapted to this team's workflow, without a mandatory visual recipe.
+
 ## Risk Projection (classify every change; announce projection + one-line reason)
 
 - **fast** — bounded, no triggers, roughly ≤1h: the conductor does it directly.
-  Hooks + tests are the gate. Bug fixes still get a regression test.
-  One line to `.forge/knowledge/wall-clock.md`. Zero ceremony.
+  The conductor runs the relevant tests/typecheck/lint/build oracles and records
+  commands, exit results, and output tails in the worklog; cite that evidence in
+  the wall-clock line. Bug fixes still get a regression test. No plan is required.
 - **standard** — normal feature work, no triggers at design level: optional spec-analyst
   (only when the brief is genuinely incomplete), one implementer dispatch per plan,
   reviewer only when a trigger fires.
@@ -61,7 +110,8 @@ completion unattended. Never stop mid-run to ask, EXCEPT:
 - exact-operation safety: production/cluster mutation, cloud escalation, destructive
   commands, `git push` — these always require the human, regardless of projection;
 - `/amend` decisions (user-initiated by definition);
-- BLOCKED (strike ladder exhausted) — `hooks/notify.sh` pings.
+- BLOCKED (strike ladder exhausted) — report it with evidence. The Notification
+  hook relays native Claude notifications; it does not detect Forge state changes.
 
 Unattended failure policy: reviewer NEEDS_WORK → one fix cycle → still failing →
 BLOCKED. Plan self-check failing after one fix round → BLOCKED. Nothing parks silently.
@@ -92,8 +142,12 @@ change to `.forge/archive/` — is automatic. Pushing is yours.
    fresh implementer respawn in recovery mode (`forge-debug`). Exhausted → BLOCKED.
 5. **Review** (trigger-gated on standard; always on high-risk): code-reviewer on the
    full diff vs spec — two-section verdict (spec compliance / quality + test honesty).
-6. **Ship**: merge spec-delta → living specs, archive the change folder, append the
-   wall-clock line, deliver the post-run report. `/retro` on demand, never automatic.
+6. **Ship**: the conductor runs the final deduplicated `plan/verified.list` checks
+   after all fixes and records commands, exit results, and output tails in the
+   worklog **before archive**. All must pass. Then merge spec-delta → living specs,
+   archive the change folder, append the wall-clock line, and deliver the post-run
+   report. An archived/missing list cannot provide a later Stop verification.
+   `/retro` on demand, never automatic.
 
 ## Dispatch format (always; paths, never content)
 
@@ -149,14 +203,31 @@ tasks w/ commit hashes, pending_gate ∈ {"spec", null}, blockers, next_action).
 
 `settings.json` hooks are the enforcement layer: dangerous-command blocklist,
 commit-message discipline, path-policy (Edit/Write scopes — note: agents with Bash can
-technically bypass this; it is a tripwire, not a guarantee), post-edit quality
-(2-strike), test-gate on Stop (skips when HEAD unchanged + worktree clean), and
-notification. When a hook blocks: fix and retry, never bypass. 3rd identical block →
-BLOCKED.
+technically bypass this; it is a tripwire, not a guarantee), post-edit quality,
+test-gate on Stop, and notification.
+
+PostToolUse quality checks retain every command failure. The first failure adds
+model context; a second consecutive identical failure for the same file returns
+exit 2 feedback on stderr. Success clears that file's strike; a different error
+starts a new first strike. Post-tool feedback cannot undo the edit: repair the
+reported failure and use final oracles to decide completion.
+
+Stop reruns the active change's deduplicated verify list. A prior all-green run may
+be cached only at the same HEAD with a clean worktree, including untracked files
+and excluding `.forge/` / `.worklog/` bookkeeping. Missing/empty lists, unavailable
+prerequisites, and the `stop_hook_active` recursion guard are **not verified**,
+not test passes. Fast work's explicit conductor checks and pre-archive final
+verification remain required. When a hook blocks: fix and retry, never bypass.
+3rd identical block → BLOCKED.
+
+Notification is bound in `.claude/settings.json` and relays native
+`notification_type` / `message`. Legacy `event` / `detail` is accepted for explicit
+callers; no automatic Forge BLOCKED/completion trigger is configured.
 
 ## Worklog
 
-- fast: one line in `.forge/knowledge/wall-clock.md`.
+- fast: one line in `.forge/knowledge/wall-clock.md` linking the conductor's oracle
+  evidence under `.worklog/{yyyymm}/{change}/`; no phase/plan ceremony required.
 - standard/high-risk: one `notes.md` per phase at
   `.worklog/{yyyymm}/{change}/phase-{n}-{label}/` — sources, findings, decisions with
   rationale and rejected alternatives. The conductor verifies it exists before ship.

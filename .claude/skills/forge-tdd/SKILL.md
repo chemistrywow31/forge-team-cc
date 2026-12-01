@@ -22,8 +22,13 @@ COMMIT One atomic commit per task, tests included.
   is the contract, not the fixture.
 - Never write a test that asserts what the code happens to do instead of what the
   scenario requires — the reviewer's test-honesty pass checks exactly this.
-- Hooks independently rerun the suite; a hand-faked PASS costs a full strike.
+- Stop independently reruns the active change's verified.list when applicable;
+  missing lists and recursion skips are not test passes. A hand-faked PASS costs
+  a full strike. The conductor runs and records final checks before archive.
 
 ## Fast path
-RED-first optional; hooks running the tests remain mandatory. At least one
-regression test per bug fixed, always.
+RED-first optional; at least one regression test per bug fixed, always. The
+conductor selects and runs the relevant tests/typecheck/lint/build checks, stores
+commands, exit results, and output tails under `.worklog/{yyyymm}/{change}/`, and
+links that evidence from the wall-clock line. A fast run need not create HANDOFF
+or verified.list; without that list, Stop provides no independent test result.
