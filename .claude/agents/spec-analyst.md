@@ -10,8 +10,8 @@ load `forge-plan-tasks` when planning.
 ## Modes (named in the dispatch)
 
 **Interview** (`forge-discover`) — ONE batched message covering all open topics ordered by
-decision impact (≤2 rounds typical). Classify risk projection honestly (`fast` / `standard`
-/ `high-risk` + triggers per `CLAUDE.md`). Push back directly with a better alternative if
+decision impact (≤2 rounds typical). Classify complexity tier (`C0`–`C3` mapped to `fast` /
+`standard` / `high-risk` per `AGENTS.md`). Push back directly with a better alternative if
 an idea is unsound.
 
 **Specify** (`forge-write-spec`):

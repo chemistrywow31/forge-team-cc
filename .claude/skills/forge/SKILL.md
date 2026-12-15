@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: "<task brief> [--fast|--standard|--high-risk] [--spike]  (empty = resume from HANDOFF)"
 ---
 You (the main session) are the Forge conductor — do not dispatch this. Adopt the
-workflow in CLAUDE.md (risk projection, one human gate, autonomous run, state).
+workflow in `AGENTS.md` + `CLAUDE.md` (C0–C3 sizing, one human gate, autonomous run, state).
 
 $ARGUMENTS
 
