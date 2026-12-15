@@ -1,29 +1,28 @@
 ---
 name: forge-tdd
-description: RED-GREEN-REFACTOR discipline with anti-reward-hacking rules. Use during build on standard/high-risk work.
+description: High-signal testing discipline — focus on high-risk severe issues and main flows, pragmatic RED-first, anti-reward-hacking, and NOT_RUN honesty.
 ---
-# TDD loop
+# Focused testing discipline
 
-## Per task
-RED    Write the minimal failing test for the task's TC ids, then run it. It must
-       fail for the expected reason (assertion, not import error). Already passing?
-       STOP → DONE_WITH_CONCERNS (test wrong, or work already done).
-GREEN  Smallest change that passes. Resist improving neighbors — note them for retro.
-CHECK  Run the task's full <verify>; record the actual output tail in the worklog.
-REFACTOR (only if GREEN) tidy within task file scope; rerun verify; separate
-       `refactor({scope}): ... (T{n})` commit or skip.
-COMMIT One atomic commit per task, tests included.
+## What to test (priority order)
+1. **High-risk severe issues**: main flow broken, data corruption/loss, security/auth/PII/
+   path-safety leak, breaks `main`.
+2. **Main flows**: happy path + primary failure paths (invalid input, error propagation,
+   permission denial, rollback/cleanup).
+3. **Skip** speculative edge-case matrices, exhaustive permutation grids, and internal
+   implementation-detail assertions.
+
+## Workflow per task
+- **Bug fixes & high-risk invariants**: RED first — write the minimal failing regression or
+  invariant test, confirm it fails for the right reason, then apply the smallest fix to pass.
+- **Routine features, wiring, and refactors**: write focused tests alongside the code.
+- **Verify**: run the task's fast targeted `<verify>` command and cite the actual output
+  tail. If any check cannot run in this session, report it explicitly as **`NOT_RUN`** with
+  reason — never imply a pass.
+- **Commit**: one atomic commit per task (tests included).
 
 ## Anti-reward-hacking (absolute)
-- Never edit pre-existing test expectations, delete tests, weaken assertions, add
-  skips, or widen tolerances to get green — your own RED test counts as pre-existing
-  once GREEN work starts. Test looks wrong → report it; spec-analyst arbitrates.
-- Never special-case code to the test's literal inputs ("if x == 42"). The scenario
-  is the contract, not the fixture.
-- Never write a test that asserts what the code happens to do instead of what the
-  scenario requires — the reviewer's test-honesty pass checks exactly this.
-- Hooks independently rerun the suite; a hand-faked PASS costs a full strike.
-
-## Fast path
-RED-first optional; hooks running the tests remain mandatory. At least one
-regression test per bug fixed, always.
+- Never weaken assertions, delete tests, add skips, or widen tolerances to reach green.
+  If a pre-existing test is invalidated by a confirmed spec change, state why explicitly.
+- Never hardcode literal test fixtures (`if x == 42`) — satisfy the behavior, not the input.
+- Assert observable behavior, never private internals.

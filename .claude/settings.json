@@ -24,22 +24,6 @@
       {
         "matcher": "Bash",
         "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/commit-msg.sh" }]
-      },
-      {
-        "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/path-policy-check.sh" }]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/post-edit-quality.sh" }]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/test-gate.sh" }]
       }
     ],
     "Notification": [

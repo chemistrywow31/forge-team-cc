@@ -1,31 +1,21 @@
 ---
 name: stack-golang
-description: Go conventions — errors, interfaces, table-driven tests, golangci-lint. Use for any Go task.
+description: Go conventions — errors, interfaces, table-driven tests, fast targeted verify. Use for any Go task.
 ---
 # Go
 
 ## Conventions (stdlib-idiomatic; repo wins on conflict)
-- Errors: wrap with `fmt.Errorf("doing x: %w", err)`; sentinel errors as
-  package vars; `errors.Is/As` at boundaries; never discard with `_`
-  silently (comment why if ever).
-- Interfaces: defined at the CONSUMER, small (1-3 methods); accept
-  interfaces, return structs.
-- Context: first param, always propagated; no context in structs.
-- Concurrency: channels own lifecycle with the goroutine that writes;
-  every goroutine has an exit path; `-race` in verify for concurrent code.
-- Layout: match repo (cmd/ internal/ pkg/); no new top-level dirs
-  without design.md note.
+- Errors: wrap with `fmt.Errorf("doing x: %w", err)`; sentinel errors as package vars;
+  `errors.Is`/`errors.As` at boundaries; never discard errors with `_` silently.
+- Interfaces: define at the consumer, keep small (1–3 methods); accept interfaces, return
+  structs.
+- Context: first param, always propagated; never store `context.Context` in structs.
+- Concurrency: goroutine owners control channel lifecycle; every goroutine has an exit
+  path; use `-race` when verifying concurrent code.
+- Layout: match repo (`cmd/`, `internal/`, `pkg/`); avoid new top-level dirs unprompted.
 
-## Testing
-- Table-driven: `tests := []struct{name string; ...}{...}` +
-  `t.Run(tt.name, ...)`; subtests for cases, not copy-paste funcs.
-- `t.Helper()` in helpers; golden files for big outputs (update flag);
-  httptest for handlers; no sleeps — synchronize or fake clocks.
-- Verify: `go test ./... -run {Test} -race -count=1` ·
-  `golangci-lint run {dirs}` · `go vet ./...` · `go build ./...`.
-
-## Local-model guardrails
-- Run `goimports` mentally: unused imports/vars are compile ERRORS in Go
-  — remove them, the compiler will not forgive.
-- Nil maps write-panic; nil slices append fine. Copy loop vars pre-1.22
-  repos (check go.mod version FIRST).
+## Testing & Verify
+- Table-driven tests (`t.Run`) for main flows and primary failure paths; `t.Helper()` in
+  helpers; `httptest` for handlers; avoid sleeps (synchronize or inject fake clocks).
+- Fast targeted verify: `go test ./{pkg} -run {Test} -count=1` (add `-race` for concurrent
+  code) · `go vet ./{pkg}` · `golangci-lint run ./{pkg}` (if configured in repo).

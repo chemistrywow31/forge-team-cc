@@ -1,41 +1,33 @@
 ---
 name: forge-write-spec
-description: Author delta specs (ADDED/MODIFIED/REMOVED) with RFC 2119 + Given/When/Then, design.md, ADR-lite, and the UAT checklist for the post-run report.
+description: Author lean 1-file briefs (standard) or delta specs + design (high-risk) with testable main-flow & high-risk scenarios.
 ---
-# Delta spec authoring
+# Spec authoring
 
-## spec-delta.md template
-# Spec Delta: {change-name}
-## ADDED
-### R1 (MUST) {title}
-{One sentence with RFC 2119 keyword.}
-- Scenario: Given {precondition} When {action} Then {observable outcome}
-## MODIFIED   (state old → new explicitly)
-## REMOVED    ({old id} — reason)
-## AMENDED {date}   (append-only during build; never rewrite history)
+## Standard tier — concise 1-file `brief.md`
+Path: `.forge/changes/{change}/brief.md`
+```markdown
+# Brief: {change-name}
+- **Projection**: standard — {one-line reason}
+- **Outcome**: {what changes for the user/system}
+- **In scope / Out of scope**: {explicit boundaries}
+- **Must-not-change**: {regression guards}
+- **Main flows & failure paths**:
+  - Happy path: {Given/When/Then or concrete expected behavior}
+  - Primary failure path(s): {concrete error/boundary behavior}
+- **Verification**: {exact commands or observable checks}
+```
 
-## Rules
-- Every MUST/SHOULD has ≥1 testable scenario; no scenario → demote to MAY or write one.
-- Requirements = observable behavior; implementation nouns go to design.md.
-- READ .forge/specs/ living specs first: MODIFIED/REMOVED must reference real current
-  requirements; ADDED must not duplicate them.
+## High-risk tier — `spec-delta.md` + `design.md` + optional `uat.md`
+- **`spec-delta.md`**: `ADDED` / `MODIFIED` (old → new) / `REMOVED` requirements with
+  testable scenarios focused on core behavior and high-risk boundaries (auth, data
+  integrity, security/PII, compatibility). Read `.forge/specs/` first if living specs exist.
+- **`design.md`**: chosen approach, rejected alternatives (1 line each), affected
+  components, high-risk failure modes & mitigations.
+- **`uat.md`** (optional): concise checklist of high-risk observable checks (<2 min each,
+  riskiest first), delivered in the post-run report (never a blocking gate).
 
-## design.md template
-# Design: {change-name}
-## Approach (chosen)  ## Alternatives rejected (1 line why, each)
-## Affected components (from the knowledge docs)  ## Risks & mitigations
-## ADR-lite  (append to .forge/knowledge/decisions.md)
-- [D-{yyyymmdd}-{n}] {decision} | {why} | {rejected}
-
-## uat.md
-One yes/no question per R-id, answerable in <2 minutes, riskiest first.
-Delivered inside the POST-RUN REPORT for async human verification — it is not a
-blocking gate. Keep questions concrete ("call X, expect 429 with Retry-After").
-
-## Self-check (state each result in one line; advisory)
-completeness: every proposal item covered? · correctness: every scenario mechanically
-testable? · consistency: no contradiction with living specs (name the files checked)?
-
-## Archive (automatic at ship)
-Merge deltas into .forge/specs/{capability}/spec.md; move the change folder to
-.forge/archive/{yyyymm}-{change}/. Living specs stay the single truth.
+## Amendments & archive
+- Mid-build changes append `## AMENDED {date}` + affected tasks; never rewrite prior history.
+- At ship, if a `high-risk` change wrote `spec-delta.md`, merge deltas into
+  `.forge/specs/{capability}/spec.md` and archive to `.forge/archive/{yyyymm}-{change}/`.
