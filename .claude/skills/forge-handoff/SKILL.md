@@ -26,12 +26,14 @@ run executes unattended to the post-run report.
 
 ## Update points
 Phase transition · gate open/close · task completion (commit hash + verify result) ·
-`BLOCKED` · `/pause`. Update BEFORE announcing so a crash right after still resumes cleanly.
+approaching ~40% context budget (proactive handoff) · `BLOCKED` · `/pause`. Update BEFORE
+announcing so a crash or runner switch still resumes cleanly.
 
 ## Continuation rule
-Resume with a fresh agent that: (1) reads `HANDOFF.json`, (2) verifies `completed[]`
-commits via `git log` (trust git on conflict), (3) reads only the current task's inputs,
-and (4) continues from `next_action`.
+Keep the repo-local contract/handoff lightweight (≤60 lines across `HANDOFF.json` +
+`brief.md` state). Resume with a fresh agent that: (1) reads `HANDOFF.json`, (2) verifies
+`completed[]` commits via `git log` (trust git on conflict), (3) reads only the current
+task's inputs, and (4) continues from `next_action`.
 
 ## `/pause` semantics
 Finish the current task → commit → flush `HANDOFF.json` → exit cleanly.

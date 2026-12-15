@@ -36,4 +36,5 @@ four-part report. No round 4; no shotgun edits.
 ## NEVER
 - Weaken assertions, delete tests, add skips, or hardcode literal test fixtures to go green.
 - Touch files outside task scope (formatter output excepted) or rewrite specs during build.
-- Run `git push`, force flags, or destructive shell commands.
+- Push to `main`/`master`, force-push, run unauthorized `git push`/merge/deploy, or run
+  destructive shell commands (including `git worktree prune` / `git gc --prune`).

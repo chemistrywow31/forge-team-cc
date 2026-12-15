@@ -19,7 +19,7 @@ description: Requirements interview — batched questions, risk-projection call,
 4. **Constraints**: perf, security/PII, compatibility, stack locks.
 5. **Verification**: how main flows and high-risk boundaries will be verified.
 
-## Risk projection
-Classify honestly as `fast`, `standard`, or `high-risk` (+ `spike` if unknowns dominate)
-using the projection rules and trigger list in `CLAUDE.md`. Announce projection + one-line
+## Complexity tier & risk projection
+Classify honestly into `C0`–`C3` (mapped to `fast`, `standard`, or `high-risk`, plus
+`spike` if unknowns dominate) using the table in `AGENTS.md`. Announce tier + one-line
 reason; between two tiers, pick the higher.

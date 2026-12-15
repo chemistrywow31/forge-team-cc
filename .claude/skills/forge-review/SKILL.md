@@ -1,12 +1,13 @@
 ---
 name: forge-review
-description: Trigger-gated diff-vs-spec review — blocks ONLY on high/severe findings; med/low reported as non-blocking ADVISORY.
+description: C1–C3 diff-vs-spec review — blocks ONLY on HIGH/severe findings; MED/LOW reported as non-blocking ADVISORY.
 ---
 # Review protocol
 
 ## When review runs
-Triggered per `CLAUDE.md`: on `standard` only when a high-risk trigger fired (or conductor
-adds one with a written reason); on `high-risk` always.
+Governed by the C0–C3 table in `AGENTS.md`: `C0` skips independent review (CI green →
+merge); `C1` gets 1 lightweight review (`HIGH`-only); `C2` gets standard review
+(`HIGH`-only); `C3` (`high-risk`) always runs independent review + Architect final gate.
 
 ## Scope
 Review `git diff {base}..HEAD` against the confirmed brief/spec and plan. Read unchanged
